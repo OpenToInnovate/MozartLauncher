@@ -1,10 +1,10 @@
 package dev.opentoinnovate.mozart.ui
 
 import android.app.Activity
+import android.app.ActivityOptions
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
@@ -17,7 +17,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -27,13 +26,12 @@ import android.window.OnBackInvokedDispatcher
 import dev.opentoinnovate.mozart.core.render.EglSurfaceRenderer
 import dev.opentoinnovate.mozart.core.render.MozartGpuScene
 import dev.opentoinnovate.mozart.core.state.AppEntry
-import dev.opentoinnovate.mozart.core.state.ClockSnapshot
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.platform.apps.AppRepository
+import dev.opentoinnovate.mozart.platform.lock.LockScreenController
+import dev.opentoinnovate.mozart.platform.notifications.MozartNotificationListener
+import dev.opentoinnovate.mozart.platform.notifications.NotificationStore
 import dev.opentoinnovate.mozart.platform.theme.DynamicThemeProvider
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 class MainActivity : Activity() {
 
@@ -42,25 +40,58 @@ class MainActivity : Activity() {
     private lateinit var surfaceView: MozartSurfaceView
     private lateinit var searchBridge: EditText
     private lateinit var appRepository: AppRepository
+    private lateinit var lockController: LockScreenController
 
     private var backInvokedCallback: Any? = null
     private var lastFilteredTopApp: AppEntry? = null
+    private var lastMinuteKey: Long = -1L
+
+    private val notificationListener: (List<NotificationItem>) -> Unit = { items ->
+        val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
+        renderer.postToRenderThread {
+            scene.updateNotifications(items, accessGranted)
+        }
+        renderer.requestFrame()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         configureEdgeToEdgeAndRefreshRate()
         DynamicThemeProvider.applyWindowEffects(window, windowManager)
+        NotificationStore.shared.setSelfPackage(packageName)
 
         val keyguardManager = getSystemService(KeyguardManager::class.java)
         val startLocked = keyguardManager?.isKeyguardLocked == true
 
         scene = MozartGpuScene(
             initialUnlockProgress = if (startLocked) 0f else 1f,
-            onNotificationDismissReady = { _ -> }
+            onNotificationDismissReady = { key ->
+                NotificationStore.shared.dismiss(key)
+            }
         )
         renderer = EglSurfaceRenderer(scene)
         renderer.setTargetRefreshRate(detectMaxRefreshRate())
+
+        lockController = LockScreenController(
+            context = this,
+            onClockUpdated = { snapshot ->
+                if (snapshot.minuteKey != lastMinuteKey) {
+                    lastMinuteKey = snapshot.minuteKey
+                    renderer.postToRenderThread { scene.updateClock(snapshot) }
+                    renderer.requestFrame()
+                }
+            },
+            onScreenLocked = {
+                hideSearchIme()
+                renderer.postToRenderThread { scene.setLockedImmediate(true) }
+                renderer.requestFrame()
+            },
+            onKeyguardDismissed = {
+                renderer.postToRenderThread { scene.animateUnlock(true) }
+                renderer.requestFrame()
+            }
+        )
 
         surfaceView = MozartSurfaceView(
             context = this,
@@ -82,14 +113,31 @@ class MainActivity : Activity() {
                     renderer.requestFrame()
                 }
 
-                override fun onRequestNotificationAccess() = Unit
-                override fun onOpenNotification(item: NotificationItem) = Unit
+                override fun onRequestNotificationAccess() {
+                    MozartNotificationListener.openNotificationAccessSettings(this@MainActivity)
+                }
+
+                override fun onOpenNotification(item: NotificationItem) {
+                    val pi = NotificationStore.shared.getContentIntent(item.key) ?: return
+                    lockController.requestUnlock(this@MainActivity) {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                val opts = ActivityOptions.makeBasic()
+                                    .setPendingIntentBackgroundActivityStartMode(
+                                        ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                                    )
+                                pi.send(opts.toBundle())
+                            } else {
+                                pi.send()
+                            }
+                        } catch (_: Throwable) {
+                            // PendingIntent canceled or expired
+                        }
+                    }
+                }
 
                 override fun onUnlockRequested() {
-                    val km = getSystemService(KeyguardManager::class.java)
-                    if (km?.isKeyguardLocked == true) {
-                        km.requestDismissKeyguard(this@MainActivity, null)
-                    }
+                    lockController.requestUnlock(this@MainActivity)
                 }
             }
         )
@@ -154,12 +202,19 @@ class MainActivity : Activity() {
         registerPredictiveBack()
 
         val palette = DynamicThemeProvider.buildPalette(this)
-        val initialClock = buildClockSnapshot()
+        val initialClock = lockController.currentClockSnapshot()
+        lastMinuteKey = initialClock.minuteKey
+        val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
+
         renderer.postToRenderThread {
             scene.updatePalette(palette)
             scene.updateClock(initialClock)
+            scene.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
             scene.updateDisplayConfig(resources.displayMetrics.density, 0f, 0f, 0f)
         }
+
+        NotificationStore.shared.addListener(notificationListener)
+        lockController.start()
 
         appRepository = AppRepository(
             context = this,
@@ -178,11 +233,19 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val palette = DynamicThemeProvider.buildPalette(this)
-        val clock = buildClockSnapshot()
+        val clock = lockController.currentClockSnapshot()
+        lastMinuteKey = clock.minuteKey
+        val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
+        val isLocked = lockController.isKeyguardLocked()
+
         renderer.setTargetRefreshRate(detectMaxRefreshRate())
         renderer.postToRenderThread {
             scene.updatePalette(palette)
             scene.updateClock(clock)
+            scene.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
+            if (isLocked) {
+                scene.setLockedImmediate(true)
+            }
         }
         renderer.requestFrame()
     }
@@ -204,13 +267,13 @@ class MainActivity : Activity() {
 
     @Deprecated("Fallback for Android 10-12")
     override fun onBackPressed() {
-        if (!handleBackAction()) {
-            // Home launcher stays on home screen rather than finishing
-        }
+        handleBackAction()
     }
 
     override fun onDestroy() {
         unregisterPredictiveBack()
+        NotificationStore.shared.removeListener(notificationListener)
+        lockController.stop()
         appRepository.destroy()
         renderer.release()
         super.onDestroy()
@@ -269,10 +332,9 @@ class MainActivity : Activity() {
     }
 
     private fun configureEdgeToEdgeAndRefreshRate() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-        }
+        setShowWhenLocked(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            @Suppress("DEPRECATION")
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.setSystemBarsAppearance(
                 0,
@@ -336,17 +398,5 @@ class MainActivity : Activity() {
             onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
             backInvokedCallback = null
         }
-    }
-
-    private fun buildClockSnapshot(): ClockSnapshot {
-        val now = Date()
-        val is24 = android.text.format.DateFormat.is24HourFormat(this)
-        val timeFmt = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.getDefault())
-        val dateFmt = SimpleDateFormat("EEE, MMM d", Locale.getDefault())
-        return ClockSnapshot(
-            timeText = timeFmt.format(now),
-            dateText = dateFmt.format(now),
-            minuteKey = System.currentTimeMillis() / 60_000L
-        )
     }
 }
