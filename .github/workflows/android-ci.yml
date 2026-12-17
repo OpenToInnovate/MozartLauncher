@@ -39,8 +39,8 @@ jobs:
         run: |
           echo "$MOZART_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/mozart-release.jks"
           echo "MOZART_KEYSTORE_PATH=${{ runner.temp }}/mozart-release.jks" >> "$GITHUB_ENV"
-          echo "MOZART_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
-          echo "MOZART_VERSION_NAME=0.1.0-b${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "MOZART_VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "MOZART_VERSION_NAME=0.2.0-b${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Run unit tests, build signed release APK & lint
         env:
@@ -69,7 +69,7 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: mozart-launcher-release-apk
+          name: mozart-home-release-apk
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
@@ -85,21 +85,22 @@ jobs:
           cp -r docs/* _site/
           touch _site/.nojekyll
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
-          VERSIONED_APK="MozartLauncher-v0.1.0-b${GITHUB_RUN_NUMBER}.apk"
+          VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))
+          VERSIONED_APK="MozartHome-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
           cp "$APK_PATH" "_site/${VERSIONED_APK}"
+          cp "$APK_PATH" "_site/MozartHome-latest.apk"
           cp "$APK_PATH" "_site/MozartLauncher-latest.apk"
           APK_BYTES=$(wc -c < "_site/${VERSIONED_APK}" | tr -d ' ')
           APK_KB=$(awk "BEGIN { printf \"%.0f\", $APK_BYTES / 1024 }")
           APK_MB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
           APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
           printf '%s  %s\n' "$APK_SHA256" "$VERSIONED_APK" > _site/SHA256SUMS.txt
-          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v0.1.0-b${GITHUB_RUN_NUMBER}/${VERSIONED_APK}"
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v0.2.0-b${GITHUB_RUN_NUMBER}/${VERSIONED_APK}"
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           cat > _site/build-info.json <<EOF
           {
-            "version": "0.1.0",
+            "version": "0.2.0",
             "versionCode": $VERSION_CODE,
             "buildNumber": $GITHUB_RUN_NUMBER,
             "commit": "$SHORT_SHA",
@@ -120,8 +121,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v0.1.0-b${GITHUB_RUN_NUMBER}"
-          VERSIONED_APK="MozartLauncher-v0.1.0-b${GITHUB_RUN_NUMBER}.apk"
+          TAG="v0.2.0-b${GITHUB_RUN_NUMBER}"
+          VERSIONED_APK="MozartHome-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
           APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
@@ -129,8 +130,8 @@ jobs:
             "_site/SHA256SUMS.txt" \
             --latest \
             --target "$GITHUB_SHA" \
-            --title "MozartLauncher ${TAG}" \
-            --notes "Signed release build **${TAG}** (\`versionCode=$((100 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
+            --title "Mozart Home ${TAG}" \
+            --notes "Signed release build **${TAG}** (\`package=dev.opentoinnovate.mozartlauncher\`, \`versionCode=$((200 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
 
           - **SHA-256:** \`${APK_SHA256}\`
           - **Schemes:** APK Signature V1 + V2 + V3 verified

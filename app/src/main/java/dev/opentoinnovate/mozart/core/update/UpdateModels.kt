@@ -19,7 +19,7 @@ object UpdateInfoParser {
     fun parse(json: String): RemoteBuildInfo? {
         val apkFile = extractString(json, "apkFile")?.takeIf { it.isNotBlank() } ?: return null
         val versionCode = extractLong(json, "versionCode") ?: return null
-        val version = extractString(json, "version") ?: "0.1.0"
+        val version = extractString(json, "version") ?: "0.2.0"
         val buildNumber = extractLong(json, "buildNumber")?.toInt() ?: 0
         val commit = extractString(json, "commit").orEmpty()
         val apkBytes = extractLong(json, "apkBytes") ?: 0L

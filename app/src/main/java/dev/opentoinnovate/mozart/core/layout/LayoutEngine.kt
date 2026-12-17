@@ -210,29 +210,41 @@ class LayoutEngine {
         val m = input.metrics
         val p = input.palette
         val centerX = m.width * 0.5f
+        val leftPad = m.dp(24f)
 
-        val clockY = m.topInset + m.dp(72f) + shiftY
+        val clockY = m.topInset + m.dp(66f) + shiftY
         sink.drawText(
             text = input.clock.timeText,
-            x = centerX,
+            x = leftPad,
             y = clockY,
             sizePx = m.dp(74f),
             color = p.textPrimary,
             alphaScale = alpha,
-            bold = false,
-            alignCenterX = centerX
+            bold = true
         )
 
-        val dateY = clockY + m.dp(86f)
+        val dateY = clockY + m.dp(84f)
         sink.drawText(
             text = input.clock.dateText,
-            x = centerX,
+            x = leftPad,
             y = dateY,
             sizePx = m.dp(15f),
             color = p.textSecondary,
             alphaScale = alpha,
-            bold = true,
-            alignCenterX = centerX
+            bold = true
+        )
+
+        // Sleek horizontal warm-brass Swiss accent rule beneath date
+        sink.drawRect(
+            x = leftPad,
+            y = dateY + m.dp(24f),
+            w = m.dp(48f),
+            h = m.dp(2.5f),
+            cornerRadius = m.dp(1.25f),
+            borderWidth = 0f,
+            shadowSoftness = 0f,
+            fillColor = p.accent,
+            fillAlphaScale = alpha * 0.9f
         )
 
         val stackTop = lockNotifStackTop(m) + shiftY
@@ -261,7 +273,7 @@ class LayoutEngine {
                     y = cy,
                     w = cardW,
                     h = cardH,
-                    cornerRadius = m.dp(20f),
+                    cornerRadius = m.dp(14f),
                     borderWidth = m.dp(1f),
                     shadowSoftness = m.dp(10f),
                     fillColor = p.glassSurface,
@@ -269,9 +281,20 @@ class LayoutEngine {
                     borderColor = p.hairlineBorder,
                     borderAlphaScale = cardAlpha
                 )
+                sink.drawRect(
+                    x = cx + m.dp(8f),
+                    y = cy + m.dp(12f),
+                    w = m.dp(3f),
+                    h = cardH - m.dp(24f),
+                    cornerRadius = m.dp(1.5f),
+                    borderWidth = 0f,
+                    shadowSoftness = 0f,
+                    fillColor = p.accent,
+                    fillAlphaScale = cardAlpha * 0.9f
+                )
 
-                val textLeft = cx + m.dp(16f)
-                val textMaxW = cardW - m.dp(32f)
+                val textLeft = cx + m.dp(20f)
+                val textMaxW = cardW - m.dp(36f)
                 val headerText = if (item.appName.isNotEmpty()) {
                     "${item.appName} · ${formatRelativeTime(item.postTimeMillis, input.nowMillis)}"
                 } else {
@@ -392,19 +415,30 @@ class LayoutEngine {
         val p = input.palette
 
         val headerTop = m.topInset + m.dp(18f) + shiftY
+        sink.drawRect(
+            x = m.dp(16f),
+            y = headerTop + m.dp(5f),
+            w = m.dp(3f),
+            h = m.dp(62f),
+            cornerRadius = m.dp(1.5f),
+            borderWidth = 0f,
+            shadowSoftness = 0f,
+            fillColor = p.accent,
+            fillAlphaScale = alpha * 0.9f
+        )
         sink.drawText(
             text = input.clock.timeText,
-            x = m.dp(24f),
+            x = m.dp(28f),
             y = headerTop,
             sizePx = m.dp(42f),
             color = p.textPrimary,
             alphaScale = alpha,
-            bold = false
+            bold = true
         )
         sink.drawText(
             text = input.clock.dateText,
-            x = m.dp(26f),
-            y = headerTop + m.dp(50f),
+            x = m.dp(29f),
+            y = headerTop + m.dp(49f),
             sizePx = m.dp(14f),
             color = p.textSecondary,
             alphaScale = alpha,
@@ -420,6 +454,19 @@ class LayoutEngine {
         val iconSize = m.dp(40f)
         val rowLeft = m.dp(16f)
         val rowW = m.width - m.dp(66f)
+
+        // Subtle horizontal hairline divider above pinned apps
+        sink.drawRect(
+            x = rowLeft,
+            y = listTop - m.dp(8f),
+            w = rowW,
+            h = m.dp(1f),
+            cornerRadius = 0f,
+            borderWidth = 0f,
+            shadowSoftness = 0f,
+            fillColor = p.hairlineBorder,
+            fillAlphaScale = alpha
+        )
 
         var cursorY = listTop - input.scrollOffsetPx
 
@@ -438,6 +485,21 @@ class LayoutEngine {
             for (app in input.favorites) {
                 val rowAlpha = edgeFadeAlpha(cursorY, rowH, listTop, listBottom) * alpha
                 if (rowAlpha > 0.01f) {
+                    if (app.id != input.pressedAppId) {
+                        sink.drawRect(
+                            x = rowLeft,
+                            y = cursorY + m.dp(3f),
+                            w = rowW,
+                            h = rowH - m.dp(6f),
+                            cornerRadius = m.dp(12f),
+                            borderWidth = m.dp(1f),
+                            shadowSoftness = 0f,
+                            fillColor = p.glassSurface,
+                            fillAlphaScale = rowAlpha * 0.65f,
+                            borderColor = p.hairlineBorder,
+                            borderAlphaScale = rowAlpha * 0.65f
+                        )
+                    }
                     emitAppRowVisual(
                         app = app,
                         rowLeft = rowLeft,
@@ -922,13 +984,13 @@ class LayoutEngine {
         val railH = waveRailHeight(m)
         val step = railH / WAVE_SYMBOLS.length
 
-        // Frosted dark glass rail pill so right-edge letters are always readable over any wallpaper
+        // Chamfered matte carbon rail track so right-edge letters are crisp over any wallpaper
         sink.drawRect(
             x = baseRailX,
             y = railTop - m.dp(8f),
             w = railW,
             h = railH + m.dp(16f),
-            cornerRadius = railW * 0.5f,
+            cornerRadius = m.dp(10f),
             borderWidth = m.dp(1f),
             shadowSoftness = m.dp(6f),
             fillColor = RAIL_BG,
@@ -986,7 +1048,7 @@ class LayoutEngine {
             y = bubbleY,
             w = bubbleSize,
             h = bubbleSize,
-            cornerRadius = bubbleSize * 0.5f,
+            cornerRadius = m.dp(14f),
             borderWidth = m.dp(1.5f),
             shadowSoftness = m.dp(14f),
             fillColor = POPUP_CARD_BG,
@@ -1024,7 +1086,7 @@ class LayoutEngine {
             y = pillY,
             w = pillW,
             h = pillH,
-            cornerRadius = pillH * 0.5f,
+            cornerRadius = m.dp(12f),
             borderWidth = m.dp(1f),
             shadowSoftness = m.dp(10f),
             fillColor = p.glassSurface,
@@ -1063,7 +1125,7 @@ class LayoutEngine {
             y = pillY,
             w = pillW,
             h = pillH,
-            cornerRadius = pillH * 0.5f,
+            cornerRadius = m.dp(12f),
             borderWidth = m.dp(1f),
             shadowSoftness = m.dp(10f),
             fillColor = if (hasUpdate) p.glassElevated else p.glassSurface,
@@ -1101,20 +1163,18 @@ class LayoutEngine {
             y = fabY,
             w = fabW,
             h = fabH,
-            cornerRadius = fabH * 0.5f,
-            borderWidth = m.dp(1f),
+            cornerRadius = m.dp(12f),
+            borderWidth = 0f,
             shadowSoftness = m.dp(12f),
-            fillColor = p.glassElevated,
-            fillAlphaScale = alpha,
-            borderColor = p.accent,
-            borderAlphaScale = alpha * 0.45f
+            fillColor = p.textPrimary,
+            fillAlphaScale = alpha
         )
         sink.drawText(
             text = "Search",
             x = fabX + fabW * 0.5f,
             y = fabY + m.dp(12f),
             sizePx = m.dp(13.5f),
-            color = p.textPrimary,
+            color = CARBON_INK,
             alphaScale = alpha,
             bold = true,
             alignCenterX = fabX + fabW * 0.5f
@@ -1214,7 +1274,7 @@ class LayoutEngine {
             y = cardY,
             w = cardW,
             h = cardH,
-            cornerRadius = m.dp(24f),
+            cornerRadius = m.dp(16f),
             borderWidth = m.dp(1.2f),
             shadowSoftness = m.dp(24f),
             fillColor = POPUP_CARD_BG,
@@ -1348,7 +1408,7 @@ class LayoutEngine {
             y = y,
             w = w,
             h = h,
-            cornerRadius = m.dp(14f),
+            cornerRadius = m.dp(10f),
             borderWidth = if (border[3] > 0f) m.dp(1f) else 0f,
             shadowSoftness = 0f,
             fillColor = fill,
@@ -1419,7 +1479,7 @@ class LayoutEngine {
             y = y,
             w = w,
             h = cardH,
-            cornerRadius = m.dp(20f),
+            cornerRadius = m.dp(16f),
             borderWidth = m.dp(1f),
             shadowSoftness = m.dp(10f),
             fillColor = p.glassSurface,
@@ -1459,7 +1519,7 @@ class LayoutEngine {
             y = btnY,
             w = btnW,
             h = btnH,
-            cornerRadius = btnH * 0.5f,
+            cornerRadius = m.dp(10f),
             borderWidth = m.dp(1f),
             shadowSoftness = 0f,
             fillColor = p.glassElevated,
@@ -1483,7 +1543,7 @@ class LayoutEngine {
             y = btnY,
             w = btnW,
             h = btnH,
-            cornerRadius = btnH * 0.5f,
+            cornerRadius = m.dp(10f),
             borderWidth = m.dp(1f),
             shadowSoftness = 0f,
             fillColor = p.glassElevated,
@@ -1547,9 +1607,9 @@ class LayoutEngine {
         val m = input.metrics
 
         if (input.unlockProgress < 0.5f) {
-            val clockTop = m.topInset + m.dp(60f)
-            val clockBottom = clockTop + m.dp(120f)
-            if (y in clockTop..clockBottom && x in (m.width * 0.15f)..(m.width * 0.85f)) {
+            val clockTop = m.topInset + m.dp(56f)
+            val clockBottom = clockTop + m.dp(124f)
+            if (y in clockTop..clockBottom && x in m.dp(16f)..(m.width * 0.85f)) {
                 return HitTarget.LockClock
             }
             val stackTop = lockNotifStackTop(m)
@@ -1926,10 +1986,11 @@ class LayoutEngine {
         const val WAVE_SYMBOLS = "★ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
         private val TRANSPARENT = floatArrayOf(0f, 0f, 0f, 0f)
-        private val RAIL_BG = floatArrayOf(0.05f, 0.07f, 0.11f, 0.72f)
-        private val POPUP_CARD_BG = floatArrayOf(0.07f, 0.09f, 0.13f, 0.97f)
-        private val POPUP_ROW_BG = floatArrayOf(0.14f, 0.17f, 0.23f, 0.95f)
-        private val POPUP_BORDER = floatArrayOf(1.0f, 1.0f, 1.0f, 0.18f)
+        private val CARBON_INK = floatArrayOf(0.07f, 0.07f, 0.06f, 1.0f)
+        private val RAIL_BG = floatArrayOf(0.08f, 0.08f, 0.07f, 0.82f)
+        private val POPUP_CARD_BG = floatArrayOf(0.09f, 0.09f, 0.08f, 0.98f)
+        private val POPUP_ROW_BG = floatArrayOf(0.16f, 0.15f, 0.13f, 0.96f)
+        private val POPUP_BORDER = floatArrayOf(0.95f, 0.93f, 0.89f, 0.20f)
 
         private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
 

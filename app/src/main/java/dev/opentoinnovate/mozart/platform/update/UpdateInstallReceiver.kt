@@ -85,7 +85,7 @@ class UpdateInstallReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val ACTION_INSTALL_RESULT = "dev.opentoinnovate.mozart.action.UPDATE_INSTALL_RESULT"
+        const val ACTION_INSTALL_RESULT = "dev.opentoinnovate.mozartlauncher.action.UPDATE_INSTALL_RESULT"
 
         @Volatile
         var listener: ((InstallOutcome) -> Unit)? = null

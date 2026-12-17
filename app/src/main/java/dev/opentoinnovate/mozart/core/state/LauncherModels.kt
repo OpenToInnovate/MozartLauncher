@@ -62,17 +62,17 @@ data class ThemePalette(
 ) {
     companion object {
         fun darkGlass(
-            accent: FloatArray = floatArrayOf(0.56f, 0.78f, 1.0f, 1.0f)
+            accent: FloatArray = floatArrayOf(0.89f, 0.71f, 0.46f, 1.0f)
         ): ThemePalette = ThemePalette(
             accent = accent,
-            glassSurface = floatArrayOf(0.08f, 0.09f, 0.12f, 0.62f),
-            glassElevated = floatArrayOf(0.13f, 0.15f, 0.20f, 0.84f),
-            hairlineBorder = floatArrayOf(1.0f, 1.0f, 1.0f, 0.12f),
-            scrimLocked = floatArrayOf(0.02f, 0.03f, 0.05f, 0.62f),
-            scrimHome = floatArrayOf(0.02f, 0.03f, 0.05f, 0.44f),
-            textPrimary = floatArrayOf(0.96f, 0.97f, 0.99f, 1.0f),
-            textSecondary = floatArrayOf(0.75f, 0.79f, 0.86f, 0.88f),
-            textMuted = floatArrayOf(0.56f, 0.61f, 0.69f, 0.68f)
+            glassSurface = floatArrayOf(0.09f, 0.09f, 0.08f, 0.78f),
+            glassElevated = floatArrayOf(0.15f, 0.14f, 0.12f, 0.92f),
+            hairlineBorder = floatArrayOf(0.95f, 0.93f, 0.89f, 0.16f),
+            scrimLocked = floatArrayOf(0.04f, 0.04f, 0.03f, 0.74f),
+            scrimHome = floatArrayOf(0.04f, 0.04f, 0.03f, 0.56f),
+            textPrimary = floatArrayOf(0.96f, 0.95f, 0.92f, 1.0f),
+            textSecondary = floatArrayOf(0.73f, 0.70f, 0.65f, 0.92f),
+            textMuted = floatArrayOf(0.54f, 0.52f, 0.47f, 0.78f)
         )
     }
 }

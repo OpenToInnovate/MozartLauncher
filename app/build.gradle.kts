@@ -7,7 +7,7 @@ val mozartVersionCode = System.getenv("MOZART_VERSION_CODE")?.toIntOrNull()
     ?: (project.findProperty("mozartVersionCode")?.toString()?.toIntOrNull() ?: 2)
 val mozartVersionName = System.getenv("MOZART_VERSION_NAME")
     ?.takeIf { it.isNotBlank() }
-    ?: "0.1.0-local"
+    ?: "0.2.0-local"
 
 val keystorePath = System.getenv("MOZART_KEYSTORE_PATH")
 val keystorePassword = System.getenv("MOZART_KEYSTORE_PASSWORD")
@@ -24,7 +24,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.opentoinnovate.mozart"
+        applicationId = "dev.opentoinnovate.mozartlauncher"
         minSdk = 29
         targetSdk = 34
         versionCode = mozartVersionCode
@@ -66,7 +66,7 @@ android {
             }
         }
         debug {
-            applicationIdSuffix = ".debug"
+            applicationIdSuffix = ".dev"
             isDebuggable = true
         }
     }
