@@ -131,10 +131,10 @@ jobs:
             --latest \
             --target "$GITHUB_SHA" \
             --title "Mozart Home ${TAG}" \
-            --notes "Signed release build **${TAG}** (\`package=dev.opentoinnovate.mozartlauncher\`, \`versionCode=$((200 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
+            --notes "Signed release build **${TAG}** (\`package=dev.opentoinnovate.mozarthome\`, \`versionCode=$((200 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
 
           - **SHA-256:** \`${APK_SHA256}\`
-          - **Schemes:** APK Signature V1 + V2 + V3 verified
+          - **Schemes:** APK Signature V1 + V2 verified · Zero permissions
           - **Obtainium:** Add \`https://github.com/${GITHUB_REPOSITORY}\` to track releases automatically."
 
       - name: Upload Pages artifact

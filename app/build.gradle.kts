@@ -24,7 +24,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "dev.opentoinnovate.mozartlauncher"
+        applicationId = "dev.opentoinnovate.mozarthome"
         minSdk = 29
         targetSdk = 34
         versionCode = mozartVersionCode
@@ -45,15 +45,15 @@ android {
                 keyPassword = keyPasswordValue
                 enableV1Signing = true
                 enableV2Signing = true
-                enableV3Signing = true
+                enableV3Signing = false
             }
         }
     }
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            isMinifyEnabled = false
+            isShrinkResources = false
             vcsInfo {
                 include = false
             }
