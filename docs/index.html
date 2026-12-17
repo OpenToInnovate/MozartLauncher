@@ -3,24 +3,29 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mozart Home — GPU-First Android Launcher</title>
-  <meta name="description" content="Mozart Home v0.2.0: direct OpenGL ES 3.0 Android launcher in warm carbon and brass. 120 Hz motion when active, strictly 0 FPS when still." />
-  <meta name="theme-color" content="#F4F1EA" />
+  <meta name="color-scheme" content="dark" />
+  <title>Mozart Home — Dark GPU-First Android Launcher</title>
+  <meta name="description" content="Mozart Home v0.2.0: direct OpenGL ES 3.0 Android launcher in warm carbon and burnished brass. Kinetic scroll VFX at 120 Hz, strictly 0 FPS when still." />
+  <meta name="theme-color" content="#0A0A08" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --paper: #F4F1EA;
-      --sand: #EAE5DC;
-      --card: #FAF8F4;
-      --ink: #141311;
-      --ink-secondary: #494640;
-      --stone: #6F6A61;
-      --brass: #A87634;
-      --rule: rgba(20, 19, 17, 0.12);
-      --rule-strong: rgba(20, 19, 17, 0.28);
+      color-scheme: dark;
+      --bg: #0A0A08;
+      --surface: #11100E;
+      --surface-elevated: #181613;
+      --surface-glass: rgba(24, 22, 19, 0.84);
+      --ink: #F5F2EB;
+      --ink-secondary: #B9B2A5;
+      --stone: #7C766C;
+      --brass: #E2B475;
+      --brass-bright: #F7D9A4;
+      --brass-dim: rgba(226, 180, 117, 0.16);
+      --rule: rgba(245, 242, 235, 0.10);
+      --rule-strong: rgba(245, 242, 235, 0.24);
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -35,7 +40,7 @@
 
     html {
       scroll-behavior: smooth;
-      background: var(--paper);
+      background: var(--bg);
       color: var(--ink);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
@@ -44,7 +49,11 @@
 
     body {
       min-height: 100vh;
-      background: var(--paper);
+      background:
+        radial-gradient(ellipse 70% 55% at 72% 10%, rgba(226, 180, 117, 0.08), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 15% 40%, rgba(226, 180, 117, 0.04), transparent 70%),
+        var(--bg);
+      color: var(--ink);
       line-height: 1.62;
       overflow-x: hidden;
     }
@@ -64,11 +73,12 @@
 
     code {
       font-family: var(--font-mono);
-      font-size: 0.87em;
-      padding: 1px 5px;
-      border-radius: 4px;
-      background: var(--sand);
-      color: var(--ink);
+      font-size: 0.86em;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface-elevated);
+      border: 1px solid var(--rule);
+      color: var(--brass-bright);
     }
 
     .container {
@@ -78,14 +88,14 @@
       padding: 0 24px;
     }
 
-    /* Sticky Topbar */
+    /* Sticky Dark Topbar */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      background: rgba(244, 241, 234, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(10, 10, 8, 0.82);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--rule);
     }
 
@@ -104,6 +114,7 @@
       font-weight: 600;
       font-size: 0.98rem;
       letter-spacing: -0.02em;
+      color: var(--ink);
     }
 
     .brand-mark {
@@ -112,7 +123,8 @@
       border-radius: 9px;
       overflow: hidden;
       flex-shrink: 0;
-      box-shadow: 0 4px 12px rgba(20, 19, 17, 0.16);
+      border: 1px solid rgba(226, 180, 117, 0.25);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
     }
 
     .brand-mark svg {
@@ -135,7 +147,7 @@
     }
 
     .nav-link:hover {
-      color: var(--ink);
+      color: var(--brass);
     }
 
     .nav-right {
@@ -153,25 +165,26 @@
     .nav-btn {
       padding: 9px 17px;
       border-radius: 999px;
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--brass);
+      color: #11100E;
       font-size: 0.83rem;
       font-weight: 600;
-      transition: opacity 0.15s ease;
+      transition: background 0.15s ease, transform 0.15s ease;
       white-space: nowrap;
     }
 
     .nav-btn:hover {
-      opacity: 0.86;
+      background: var(--brass-bright);
+      transform: translateY(-1px);
     }
 
-    /* Editorial Hero */
+    /* Editorial Dark Hero */
     .hero {
-      padding: 68px 0 64px;
+      padding: 64px 0 60px;
       display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
       align-items: center;
-      gap: 56px;
+      gap: 52px;
       border-bottom: 1px solid var(--rule);
     }
 
@@ -187,20 +200,20 @@
 
     .hero h1 {
       font-family: var(--font-serif);
-      font-size: clamp(3.15rem, 6vw, 4.9rem);
+      font-size: clamp(3.2rem, 6vw, 5.0rem);
       font-weight: 400;
       letter-spacing: -0.025em;
-      line-height: 0.98;
+      line-height: 0.97;
       color: var(--ink);
       margin-bottom: 22px;
     }
 
     .hero-sub {
-      max-width: 490px;
-      font-size: 1.05rem;
+      max-width: 500px;
+      font-size: 1.03rem;
       color: var(--ink-secondary);
-      margin-bottom: 32px;
-      line-height: 1.65;
+      margin-bottom: 30px;
+      line-height: 1.66;
     }
 
     .cta-row {
@@ -217,15 +230,16 @@
       gap: 10px;
       padding: 14px 24px;
       border-radius: 999px;
-      background: var(--ink);
-      color: var(--paper);
+      background: var(--brass);
+      color: #11100E;
       font-weight: 600;
       font-size: 0.93rem;
-      transition: transform 0.16s ease, opacity 0.16s ease;
+      box-shadow: 0 10px 28px rgba(226, 180, 117, 0.20);
+      transition: transform 0.16s ease, background 0.16s ease;
     }
 
     .btn-primary:hover {
-      opacity: 0.88;
+      background: var(--brass-bright);
       transform: translateY(-1px);
     }
 
@@ -236,7 +250,7 @@
       padding: 13px 20px;
       border-radius: 999px;
       border: 1px solid var(--rule-strong);
-      background: var(--card);
+      background: var(--surface);
       color: var(--ink);
       font-weight: 500;
       font-size: 0.91rem;
@@ -244,8 +258,8 @@
     }
 
     .btn-ghost:hover {
-      border-color: var(--ink);
-      background: var(--sand);
+      border-color: var(--brass);
+      background: var(--surface-elevated);
     }
 
     .meta-line {
@@ -257,7 +271,7 @@
       color: var(--stone);
     }
 
-    /* Interactive Stage */
+    /* Interactive Dark VFX Stage */
     .stage {
       position: relative;
       display: flex;
@@ -265,55 +279,132 @@
       align-items: center;
     }
 
+    .stage-glow {
+      position: absolute;
+      width: 380px;
+      height: 520px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -52%);
+      background: radial-gradient(circle, rgba(226, 180, 117, 0.16) 0%, rgba(226, 180, 117, 0.04) 45%, transparent 72%);
+      filter: blur(22px);
+      pointer-events: none;
+      z-index: 0;
+    }
+
     .stage-watermark {
       position: absolute;
       width: 430px;
-      max-width: 110%;
-      right: -24px;
-      top: -18px;
+      max-width: 112%;
+      right: -28px;
+      top: -20px;
       pointer-events: none;
-      opacity: 0.12;
+      opacity: 0.10;
       z-index: 0;
     }
 
     .device-frame {
       position: relative;
       z-index: 1;
-      width: 280px;
+      width: 288px;
       max-width: 100%;
-      border-radius: 30px;
+      border-radius: 32px;
       padding: 8px;
-      background: #171614;
-      border: 1px solid rgba(20, 19, 17, 0.25);
-      box-shadow: 0 32px 68px rgba(20, 19, 17, 0.22);
+      background: linear-gradient(155deg, #24211C 0%, #12110E 100%);
+      border: 1px solid rgba(226, 180, 117, 0.24);
+      box-shadow:
+        0 34px 76px rgba(0, 0, 0, 0.78),
+        0 0 0 1px rgba(245, 242, 235, 0.05) inset;
     }
 
     .device-screen {
       position: relative;
-      border-radius: 23px;
+      border-radius: 24px;
       overflow: hidden;
       background: #0B0A09;
       aspect-ratio: 9 / 19.5;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      cursor: grab;
     }
 
-    .device-screen img {
+    .device-screen:active {
+      cursor: grabbing;
+    }
+
+    .stage-view {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
-      object-fit: cover;
       opacity: 0;
+      pointer-events: none;
       transition: opacity 0.22s ease;
     }
 
-    .device-screen img.active {
+    .stage-view.active {
       opacity: 1;
+      pointer-events: auto;
+    }
+
+    .stage-view img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .stage-view canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .vfx-controls {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .vfx-pulse-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 500;
+      color: var(--brass-bright);
+      background: var(--surface-elevated);
+      border: 1px solid rgba(226, 180, 117, 0.34);
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .vfx-pulse-btn:hover {
+      border-color: var(--brass);
+      background: rgba(226, 180, 117, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .vfx-hint {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--stone);
     }
 
     .stage-tabs {
       position: relative;
       z-index: 2;
-      margin-top: 18px;
+      margin-top: 12px;
       display: inline-flex;
       gap: 22px;
       border-bottom: 1px solid var(--rule);
@@ -329,9 +420,13 @@
       transition: color 0.15s ease, border-color 0.15s ease;
     }
 
+    .stage-tab:hover {
+      color: var(--ink-secondary);
+    }
+
     .stage-tab.active {
-      color: var(--ink);
-      border-bottom-color: var(--ink);
+      color: var(--brass);
+      border-bottom-color: var(--brass);
     }
 
     /* Spec Bar */
@@ -359,7 +454,7 @@
       font-size: 1.48rem;
       font-weight: 500;
       letter-spacing: -0.02em;
-      color: var(--ink);
+      color: var(--brass-bright);
       margin-bottom: 4px;
     }
 
@@ -385,14 +480,15 @@
 
     .section-head h2 {
       font-family: var(--font-serif);
-      font-size: clamp(1.9rem, 3.6vw, 2.75rem);
+      font-size: clamp(1.95rem, 3.6vw, 2.75rem);
       font-weight: 400;
       letter-spacing: -0.02em;
       line-height: 1.08;
+      color: var(--ink);
     }
 
     .section-head p {
-      max-width: 440px;
+      max-width: 450px;
       font-size: 0.94rem;
       color: var(--ink-secondary);
     }
@@ -413,7 +509,7 @@
       width: 100%;
       border-radius: 18px;
       padding: 20px;
-      background: var(--card);
+      background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
       border: 1px solid var(--rule);
       margin-bottom: 16px;
       display: grid;
@@ -422,7 +518,7 @@
     }
 
     .shot-frame:hover {
-      border-color: var(--rule-strong);
+      border-color: rgba(226, 180, 117, 0.42);
       transform: translateY(-2px);
     }
 
@@ -431,7 +527,7 @@
       max-width: 240px;
       height: auto;
       border-radius: 16px;
-      box-shadow: 0 22px 44px rgba(20, 19, 17, 0.22);
+      box-shadow: 0 22px 48px rgba(0, 0, 0, 0.65);
       display: block;
     }
 
@@ -448,6 +544,7 @@
       font-size: 1.03rem;
       font-weight: 600;
       letter-spacing: -0.015em;
+      color: var(--ink);
       margin-bottom: 6px;
     }
 
@@ -476,9 +573,10 @@
     }
 
     .arch-row h3 {
-      font-size: 1rem;
+      font-size: 1.02rem;
       font-weight: 600;
       letter-spacing: -0.01em;
+      color: var(--ink);
       margin-bottom: 8px;
     }
 
@@ -501,6 +599,7 @@
       font-size: 1.15rem;
       font-weight: 600;
       letter-spacing: -0.02em;
+      color: var(--ink);
       margin-bottom: 8px;
     }
 
@@ -522,7 +621,7 @@
       gap: 8px;
       padding: 15px 8px;
       border-radius: 14px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--rule);
     }
 
@@ -530,7 +629,8 @@
       width: 64px;
       height: 64px;
       overflow: hidden;
-      box-shadow: 0 8px 18px rgba(20, 19, 17, 0.14);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+      border: 1px solid rgba(226, 180, 117, 0.16);
     }
 
     .mask-shape.circle { border-radius: 50%; }
@@ -538,7 +638,7 @@
     .mask-shape.rounded { border-radius: 16px; }
     .mask-shape.mono {
       border-radius: 50%;
-      background: #DFD8CB;
+      background: #231F19;
     }
 
     .mask-shape svg {
@@ -563,7 +663,7 @@
     .install-col {
       padding: 24px;
       border-radius: 16px;
-      background: var(--card);
+      background: var(--surface);
       border: 1px solid var(--rule);
     }
 
@@ -578,6 +678,7 @@
     .install-col h3 {
       font-size: 1.02rem;
       font-weight: 600;
+      color: var(--ink);
       margin-bottom: 8px;
     }
 
@@ -591,9 +692,9 @@
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(20, 19, 17, 0.88);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      background: rgba(6, 6, 5, 0.90);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -615,13 +716,14 @@
       width: 100%;
       height: auto;
       border-radius: 20px;
-      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
+      border: 1px solid rgba(226, 180, 117, 0.25);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85);
     }
 
     .lightbox-cap {
       margin-top: 12px;
       font-size: 0.88rem;
-      color: #F4F1EA;
+      color: var(--ink-secondary);
     }
 
     .lightbox-close {
@@ -631,9 +733,9 @@
       width: 32px;
       height: 32px;
       border-radius: 50%;
-      background: #141311;
-      border: 1px solid rgba(255, 255, 255, 0.24);
-      color: #F4F1EA;
+      background: var(--surface-elevated);
+      border: 1px solid rgba(226, 180, 117, 0.36);
+      color: var(--ink);
       display: grid;
       place-items: center;
     }
@@ -668,7 +770,7 @@
     }
 
     .footer-links a:hover {
-      color: var(--ink);
+      color: var(--brass);
       text-decoration: underline;
       text-underline-offset: 3px;
     }
@@ -725,7 +827,7 @@
         <path fill="#E2B475" fill-rule="evenodd" d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M44.2,29.6 L45.5,29.6 L46.6,33 L45.2,33.2 Z M56.2,36.4 C57.8,35.4 60,35.6 61,36.8 C59.8,37.8 57.6,37.8 56.2,36.4 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8 L82.4,41.5 C76.9,40.8 75.5,38.1 75.6,33.7 Z" />
       </symbol>
       <symbol id="airedale-mark-mono" viewBox="0 0 108 108">
-        <path fill="#141311" fill-rule="evenodd" d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M44.2,29.6 L45.5,29.6 L46.6,33 L45.2,33.2 Z M56.2,36.4 C57.8,35.4 60,35.6 61,36.8 C59.8,37.8 57.6,37.8 56.2,36.4 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8 L82.4,41.5 C76.9,40.8 75.5,38.1 75.6,33.7 Z" />
+        <path fill="#E2B475" fill-rule="evenodd" d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M44.2,29.6 L45.5,29.6 L46.6,33 L45.2,33.2 Z M56.2,36.4 C57.8,35.4 60,35.6 61,36.8 C59.8,37.8 57.6,37.8 56.2,36.4 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8 L82.4,41.5 C76.9,40.8 75.5,38.1 75.6,33.7 Z" />
       </symbol>
     </defs>
   </svg>
@@ -740,8 +842,8 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link" href="#showcase">Overview</a>
-        <a class="nav-link" href="#architecture">Architecture</a>
+        <a class="nav-link" href="#showcase">VFX Showcase</a>
+        <a class="nav-link" href="#architecture">Shaders &amp; Engine</a>
         <a class="nav-link" href="#install">Install</a>
         <a class="nav-link" href="https://github.com/OpenToInnovate/MozartLauncher/releases" target="_blank" rel="noopener">Releases</a>
         <a class="nav-link" href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">GitHub</a>
@@ -755,13 +857,13 @@
   </header>
 
   <main class="container" id="top">
-    <!-- Asymmetric Hero -->
+    <!-- Dark Editorial Hero with Live WebGL2 Shader Demo -->
     <section class="hero">
       <div>
-        <div class="eyebrow">V0.2.0 · FRESH PACKAGE ID · OPENGL ES 3.0</div>
+        <div class="eyebrow">OPENGLES 3.0 KINETIC FIELD · 0 FPS IDLE · 120 HZ MOTION</div>
         <h1>Mozart Home.</h1>
         <p class="hero-sub">
-          A weightless Android launcher rebuilt in warm carbon and burnished brass. Direct GLSL 300 es SDF shaders drive 120 Hz spring physics on touch and release display VSync completely at rest.
+          A weightless dark-first Android launcher sculpted in obsidian carbon and burnished brass. Drag or scroll inside the screen to wake the GLSL 300 es volumetric caustic field, specular notification glass, optical lens zoom, and scroll-revealed Settings gear—then watch frame updates drop strictly back to <strong>0 FPS</strong> the instant motion settles.
         </p>
 
         <div class="cta-row">
@@ -784,25 +886,41 @@
       </div>
 
       <div class="stage">
+        <div class="stage-glow" aria-hidden="true"></div>
         <svg class="stage-watermark" viewBox="0 0 108 108" fill="none" aria-hidden="true">
-          <path stroke="#141311" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"
+          <path stroke="#E2B475" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"
             d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z" />
-          <path stroke="#141311" stroke-width="0.55" stroke-linecap="round" stroke-linejoin="round"
+          <path stroke="#E2B475" stroke-width="0.55" stroke-linecap="round" stroke-linejoin="round"
             d="M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8" />
         </svg>
 
         <div class="device-frame">
-          <div class="device-screen">
-            <img src="./screenshots/home-launcher.png" alt="Mozart Home Favorites and Alphabet Wave" class="active" data-stage-img="0" />
-            <img src="./screenshots/lock-screen.png" alt="Mozart Home lock screen clock and notifications" data-stage-img="1" />
-            <img src="./screenshots/search-active.png" alt="Mozart Home live search and calculator" data-stage-img="2" />
+          <div class="device-screen" id="vfx-screen">
+            <div class="stage-view active" data-stage-view="0">
+              <canvas id="vfx-gl-canvas" aria-label="Live GLSL 300 es kinetic field shader"></canvas>
+              <canvas id="vfx-ui-canvas" aria-label="Interactive Mozart Home preview"></canvas>
+            </div>
+            <div class="stage-view" data-stage-view="1">
+              <img src="./screenshots/lock-screen.png" alt="Mozart Home lock screen clock and specular alerts" />
+            </div>
+            <div class="stage-view" data-stage-view="2">
+              <img src="./screenshots/kinetic-vfx.png" alt="Mozart Home kinetic scroll VFX and rotating settings gear" />
+            </div>
           </div>
         </div>
 
+        <div class="vfx-controls">
+          <button type="button" class="vfx-pulse-btn" id="vfx-pulse-btn">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span>Pulse Scroll VFX</span>
+          </button>
+          <span class="vfx-hint">Drag / wheel screen · Wave on A–Z rail</span>
+        </div>
+
         <div class="stage-tabs" role="tablist" aria-label="Launcher screen views">
-          <button type="button" class="stage-tab active" data-stage-tab="0" role="tab" aria-selected="true">Home</button>
+          <button type="button" class="stage-tab active" data-stage-tab="0" role="tab" aria-selected="true">Live Home VFX</button>
           <button type="button" class="stage-tab" data-stage-tab="1" role="tab" aria-selected="false">Lock Screen</button>
-          <button type="button" class="stage-tab" data-stage-tab="2" role="tab" aria-selected="false">Search</button>
+          <button type="button" class="stage-tab" data-stage-tab="2" role="tab" aria-selected="false">Kinetic Scroll</button>
         </div>
       </div>
     </section>
@@ -815,14 +933,14 @@
       </div>
       <div class="spec-cell">
         <div class="spec-value">120 Hz</div>
-        <div class="spec-label">Peak touch &amp; spring rate</div>
+        <div class="spec-label">Kinetic field &amp; spring rate</div>
       </div>
       <div class="spec-cell">
-        <div class="spec-value">2–3</div>
-        <div class="spec-label">Instanced draw calls / frame</div>
+        <div class="spec-value">0</div>
+        <div class="spec-label">Manifest permissions requested</div>
       </div>
       <div class="spec-cell">
-        <div class="spec-value" id="kpi-size">~2.5 MB</div>
+        <div class="spec-value" id="kpi-size">2.19 MB</div>
         <div class="spec-label">Signed V1+V2 APK</div>
       </div>
     </section>
@@ -831,38 +949,38 @@
     <section class="section" id="showcase">
       <div class="section-head">
         <div>
-          <div class="eyebrow">OVERVIEW</div>
-          <h2>Three views, built for focus.</h2>
+          <div class="eyebrow">VFX SHOWCASE</div>
+          <h2>Silence at rest. Motion at 120 Hz.</h2>
         </div>
-        <p>Click any capture to inspect pixel layout produced directly by Mozart's GLSL SDF batch renderer.</p>
+        <p>Click any frame to inspect direct captures from our GLSL 300 es kinetic field and multi-mode SDF fragment renderer.</p>
       </div>
 
       <div class="shots-grid">
         <article class="shot-item">
-          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/lock-screen.png" data-lightbox-cap="Lock Screen · Editorial clock &amp; swipeable alerts sleeping at 0 FPS">
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/lock-screen.png" data-lightbox-cap="Lock Screen · Editorial clock &amp; specular alert glass sleeping at 0 FPS">
             <img src="./screenshots/lock-screen.png" alt="Mozart Home lock screen" loading="lazy" />
           </button>
-          <div class="shot-meta">LOCK SCREEN</div>
-          <h3>Editorial Clock &amp; Alerts</h3>
-          <p>Renders strictly one GPU frame per minute tick and stops VSync scheduling until touch. Long-press the clock to reveal the FPS HUD.</p>
+          <div class="shot-meta">LOCK SCREEN · 0 FPS</div>
+          <h3>Editorial Clock &amp; Specular Glass</h3>
+          <p>Renders strictly one GPU frame per minute tick and halts VSync until touch. Alerts feature anisotropic rim highlights and swipe-to-dismiss physics.</p>
         </article>
 
         <article class="shot-item">
-          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/home-launcher.png" data-lightbox-cap="Home · Framed Favorites cards, inline notifications &amp; 120 Hz Wave rail">
-            <img src="./screenshots/home-launcher.png" alt="Mozart Home Favorites and Alphabet Wave" loading="lazy" />
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/home-launcher.png" data-lightbox-cap="Home at Rest · Frameless Favorites, SDF lock icon &amp; clean A–Z rail">
+            <img src="./screenshots/home-launcher.png" alt="Mozart Home frameless Favorites at rest" loading="lazy" />
           </button>
-          <div class="shot-meta">HOME &amp; WAVE</div>
-          <h3>Carbon Cards &amp; Alphabet Wave</h3>
-          <p>Pinned Favorites sit inside tactile matte-carbon cards with inline notifications underneath, paired with a spring-glided A–Z thumb rail.</p>
+          <div class="shot-meta">FRAMELESS HOME · 0 FPS</div>
+          <h3>Zero Chrome, Pure Focus</h3>
+          <p>Box frames, static bottom pills, and Search clutter are gone. Just frameless pinned Favorites, inline notifications, a compact top-right padlock icon, and the A–Z rail.</p>
         </article>
 
         <article class="shot-item">
-          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/search-active.png" data-lightbox-cap="Search · Prefix filtering, inline calculator &amp; one-tap pinning">
-            <img src="./screenshots/search-active.png" alt="Mozart Home search and calculator" loading="lazy" />
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/kinetic-vfx.png" data-lightbox-cap="Kinetic Scroll VFX · GLSL caustics, focal lens zoom, velocity meridian &amp; rotating Settings gear">
+            <img src="./screenshots/kinetic-vfx.png" alt="Mozart Home kinetic scroll VFX and rotating gear" loading="lazy" />
           </button>
-          <div class="shot-meta">SEARCH &amp; ACTIONS</div>
-          <h3>Instant Filter &amp; Calculator</h3>
-          <p>Prefix-first filtering and inline arithmetic from a high-contrast alabaster command bar, plus swipe-right app pop-ups for shortcuts.</p>
+          <div class="shot-meta">KINETIC SCROLL · 120 FPS</div>
+          <h3>Volumetric Caustics &amp; Lens</h3>
+          <p>Scrolling wakes domain-warped brass caustic waves, a left velocity meridian, subtle focal zoom (+8.5% max), and reveals the rotating bottom-left Settings gear.</p>
         </article>
       </div>
     </section>
@@ -871,28 +989,28 @@
     <section class="section" id="architecture">
       <div class="section-head">
         <div>
-          <div class="eyebrow">ARCHITECTURE</div>
-          <h2>Purpose-built silicon efficiency.</h2>
+          <div class="eyebrow">SHADERS &amp; ENGINE</div>
+          <h2>Zero-allocation GPU craftsmanship.</h2>
         </div>
-        <p>Every surface, border, icon squircle, and text glyph is batched in static buffers without Jetpack Compose or XML inflation.</p>
+        <p>Every caustic wave, specular rim, SDF padlock, rotating gear, icon squircle, and text glyph runs on our dedicated EGL14 + GLES 3.0 thread.</p>
       </div>
 
       <div class="arch-grid">
         <div class="arch-row">
-          <h3>Demand-Driven Choreographer</h3>
-          <p><code>FrameScheduler</code> schedules <code>Choreographer</code> frame callbacks strictly while springs or fling physics are moving. Once settled, callbacks halt and <code>Surface.setFrameRate(0f)</code> hints LTPO displays to idle.</p>
+          <h3>Critically-Damped 0 FPS Return</h3>
+          <p>Four kinetic springs (<code>scrollEnergy</code>, <code>scrollDir</code>, <code>focusYNorm</code>, and <code>notifHeat</code>) step on touch/fling and decay smoothly back to zero—halting <code>Choreographer</code> callbacks and hinting <code>Surface.setFrameRate(0f)</code> at rest.</p>
         </div>
         <div class="arch-row">
-          <h3>Warm Carbon &amp; Brass SDF Renderer</h3>
-          <p>A dedicated display-priority <code>EGL14</code> + OpenGL ES 3.0 thread draws rounded cards, hairline strokes, icons, and text across Base + Overlay Z-passes with zero per-frame allocations.</p>
+          <h3>GLES 3.0 Kinetic Field + 4-Mode SDF</h3>
+          <p><code>KINETIC_FIELD_FRAGMENT</code> paints the focal lens ribbon, caustic interference, velocity meridian, and depth arcs, while <code>SDF_RECT_FRAGMENT</code> renders crisp cards, anisotropic notification glass, the padlock icon, and rotating gear.</p>
         </div>
         <div class="arch-row">
-          <h3>Brand-New Package Identity</h3>
-          <p><code>v0.2.0</code> launches under clean package ID <code>dev.opentoinnovate.mozarthome</code> with zero app permissions, <code>targetSdk = 34</code>, unminified DEX, and V1+V2 signing.</p>
+          <h3>Frameless Home &amp; Scroll Settings</h3>
+          <p>Favorites sit frameless directly over your live atmosphere. Scroll down to reveal and rotate the bottom-left Settings gear for Default Home, Notification Access, Updates, and the hidden FPS HUD.</p>
         </div>
         <div class="arch-row">
-          <h3>Zero-Permission Release Flow</h3>
-          <p>Tap bottom-left <strong>Update</strong> inside Mozart Home to jump straight to the latest verified GitHub Release in your browser—no <code>INTERNET</code> or <code>REQUEST_INSTALL_PACKAGES</code> permissions requested.</p>
+          <h3>Zero-Permission V1+V2 Package</h3>
+          <p>Clean package ID <code>dev.opentoinnovate.mozarthome</code> with zero <code>&lt;uses-permission&gt;</code> entries, <code>targetSdk = 34</code>, unminified DEX, and persistent V1+V2 signing so every release upgrades smoothly in place.</p>
         </div>
       </div>
 
@@ -900,7 +1018,7 @@
         <div>
           <h3>Two-Tone Raised-Ear Airedale Mark</h3>
           <p>
-            Burnished brass (<code>#E2B475</code>) on warm matte carbon (<code>#11100E</code>)—portraying a side-profile Airedale Terrier with alert raised ears, flat brick skull, and a deep pronounced chin beard safely inside Android's 66dp adaptive reticle.
+            Burnished brass (<code>#E2B475</code>) on matte carbon (<code>#11100E</code>)—portraying a side-profile Airedale Terrier with upright ears, flat brick skull, and pronounced chin beard inside Android's 66dp adaptive reticle.
           </p>
         </div>
         <div class="masks-grid" aria-label="Adaptive icon mask previews">
@@ -932,33 +1050,33 @@
       </div>
     </section>
 
-    <!-- Install & Updates -->
+    <!-- Install & Alerts -->
     <section class="section" id="install" style="border-bottom: 0;">
       <div class="section-head">
         <div>
-          <div class="eyebrow">INSTALL &amp; UPDATES</div>
-          <h2>Clean install, seamless upgrades.</h2>
+          <div class="eyebrow">INSTALL &amp; ALERTS</div>
+          <h2>One-tap install, smooth upgrades.</h2>
         </div>
-        <p>Fresh identity prevents legacy upgrade collisions; built-in tooling keeps every subsequent release effortless.</p>
+        <p>Verified clean sideloading on Android 10–14 with zero permissions and instant in-place updates across builds.</p>
       </div>
 
       <div class="install-grid">
         <div class="install-col">
-          <div class="install-step">01 · FRESH PACKAGE</div>
-          <h3>Install Mozart Home v0.2.0</h3>
-          <p>Published as <code>dev.opentoinnovate.mozarthome</code> with zero permissions and full V1+V2 signing so Android treats it cleanly without package-state or security-policy friction.</p>
+          <div class="install-step">01 · CLEAN SIDELOAD</div>
+          <h3>Install Mozart Home APK</h3>
+          <p>Download the V1+V2 signed APK (<code>dev.opentoinnovate.mozarthome</code>). Future builds keep the exact same signing key so every upgrade installs seamlessly in place.</p>
         </div>
 
         <div class="install-col">
-          <div class="install-step">02 · 1-TAP RELEASE PAGE</div>
-          <h3>Open Latest Release</h3>
-          <p>Tap <strong>Update</strong> at bottom-left on Home to open the latest GitHub Release directly in your browser and download the newest signed APK in one tap.</p>
+          <div class="install-step">02 · SCROLL FOR SETTINGS</div>
+          <h3>Reveal Bottom-Left Gear</h3>
+          <p>Scroll down on the Favorites Home screen to fade in the rotating brass Settings gear for <strong>Default Home</strong>, <strong>Updates</strong>, and the <strong>0 / 120 FPS HUD</strong>.</p>
         </div>
 
         <div class="install-col">
-          <div class="install-step">03 · RELEASES &amp; ALERTS</div>
-          <h3>Obtainium &amp; Notification Access</h3>
-          <p>Track <code>https://github.com/OpenToInnovate/MozartLauncher</code> in <strong>Obtainium</strong> for automatic release updates. Enable Android 13 alerts via <strong>1. Settings</strong> then <strong>2. Unlock (⋮)</strong>.</p>
+          <div class="install-step">03 · ANDROID 13+ ALERTS</div>
+          <h3>Unlock Notification Access</h3>
+          <p>Tap <strong>1. Settings</strong> once, then <strong>2. Unlock (⋮)</strong> → top-right <strong>⋮ → Allow restricted settings</strong>, and toggle <strong>Mozart Home Alerts</strong> ON.</p>
         </div>
       </div>
     </section>
@@ -990,6 +1108,7 @@
 
   <script>
     (function () {
+      // 1. Live build-info.json hydration
       fetch('./build-info.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (res) { return res.ok ? res.json() : null; })
         .then(function (info) {
@@ -1021,11 +1140,14 @@
             var metaVer = document.getElementById('meta-version');
             if (metaVer) metaVer.textContent = verShort + ' (code ' + (info.versionCode || '') + ')';
           }
-          if (info.apkKb) {
+          var sizeLabel = info.apkSizeMb && info.apkBytes >= 1048576
+            ? info.apkSizeMb + ' MB'
+            : (info.apkKb ? info.apkKb + ' KB' : null);
+          if (sizeLabel) {
             var metaSize = document.getElementById('meta-size');
-            if (metaSize) metaSize.textContent = info.apkKb + ' KB signed APK';
+            if (metaSize) metaSize.textContent = sizeLabel + ' signed APK';
             var kpiSize = document.getElementById('kpi-size');
-            if (kpiSize) kpiSize.textContent = info.apkKb + ' KB';
+            if (kpiSize) kpiSize.textContent = sizeLabel;
           }
           if (info.commit) {
             var metaCommit = document.getElementById('meta-commit');
@@ -1038,22 +1160,28 @@
         })
         .catch(function () {});
 
+      // 2. Hero stage tabs
       var stageTabs = document.querySelectorAll('[data-stage-tab]');
-      var stageImgs = document.querySelectorAll('[data-stage-img]');
+      var stageViews = document.querySelectorAll('[data-stage-view]');
+      var activeStageTab = '0';
       stageTabs.forEach(function (tab) {
         tab.addEventListener('click', function () {
-          var idx = tab.getAttribute('data-stage-tab');
+          activeStageTab = tab.getAttribute('data-stage-tab');
           stageTabs.forEach(function (t) {
-            var isSel = t.getAttribute('data-stage-tab') === idx;
+            var isSel = t.getAttribute('data-stage-tab') === activeStageTab;
             t.classList.toggle('active', isSel);
             t.setAttribute('aria-selected', isSel ? 'true' : 'false');
           });
-          stageImgs.forEach(function (img) {
-            img.classList.toggle('active', img.getAttribute('data-stage-img') === idx);
+          stageViews.forEach(function (v) {
+            v.classList.toggle('active', v.getAttribute('data-stage-view') === activeStageTab);
           });
+          if (activeStageTab === '0') {
+            scheduleFrame();
+          }
         });
       });
 
+      // 3. Lightbox
       var lightbox = document.getElementById('lightbox');
       var lightboxImg = document.getElementById('lightbox-img');
       var lightboxCap = document.getElementById('lightbox-cap');
@@ -1082,6 +1210,720 @@
       document.addEventListener('keydown', function (e) {
         if (e.key === 'Escape') closeLightbox();
       });
+
+      // 4. Live Interactive WebGL2 GLSL 300 es Kinetic Field + Canvas 2D UI Demo
+      var screenEl = document.getElementById('vfx-screen');
+      var glCanvas = document.getElementById('vfx-gl-canvas');
+      var uiCanvas = document.getElementById('vfx-ui-canvas');
+      var pulseBtn = document.getElementById('vfx-pulse-btn');
+      if (!screenEl || !glCanvas || !uiCanvas) return;
+
+      var gl = glCanvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
+      var ctx = uiCanvas.getContext('2d');
+      if (!ctx) return;
+
+      var glProgram = null;
+      var glLocs = {};
+      var glVao = null;
+
+      if (gl) {
+        var vsSrc = [
+          '#version 300 es',
+          'in vec2 aPos;',
+          'out vec2 vUv;',
+          'void main() {',
+          '  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);',
+          '  vUv = vec2(aPos.x, 1.0 - aPos.y);',
+          '}'
+        ].join('\n');
+
+        var fsSrc = [
+          '#version 300 es',
+          'precision highp float;',
+          'in vec2 vUv;',
+          'uniform vec2 uViewport;',
+          'uniform float uScrollPhase;',
+          'uniform float uScrollEnergy;',
+          'uniform float uScrollDir;',
+          'uniform float uFocusY;',
+          'uniform float uNotifHeat;',
+          'uniform vec3 uAccent;',
+          'out vec4 fragColor;',
+          'void main() {',
+          '  float aspect = uViewport.x / max(uViewport.y, 1.0);',
+          '  vec2 p = vec2((vUv.x - 0.5) * aspect, vUv.y - uFocusY);',
+          '  float energy = clamp(uScrollEnergy, 0.0, 1.0);',
+          '  float heat = clamp(uNotifHeat, 0.0, 1.0);',
+          '  float neb1 = exp(-((vUv.x - 0.72) * (vUv.x - 0.72) * 2.4 + (vUv.y - 0.28) * (vUv.y - 0.28) * 1.8));',
+          '  float neb2 = exp(-((vUv.x - 0.22) * (vUv.x - 0.22) * 2.2 + (vUv.y - 0.74) * (vUv.y - 0.74) * 1.9));',
+          '  vec3 bg = vec3(0.042, 0.040, 0.036) + vec3(0.08, 0.06, 0.035) * neb1 + vec3(0.038, 0.042, 0.055) * neb2;',
+          '  float dy = vUv.y - uFocusY;',
+          '  float focusBand = exp(-(dy * dy) / 0.048);',
+          '  vec3 warmGold = mix(uAccent, vec3(0.99, 0.86, 0.62), 0.42 + 0.38 * heat);',
+          '  vec3 glow = warmGold * focusBand * (0.045 + 0.26 * energy);',
+          '  float flowPhase = uScrollPhase * 9.0 + uScrollDir * 1.4;',
+          '  float warp = 0.45 * sin(p.x * 5.2 + flowPhase * 0.55) + 0.25 * cos(p.y * 4.1 - flowPhase * 0.35);',
+          '  float wave1 = sin(p.y * 7.5 + flowPhase + warp);',
+          '  float wave2 = cos(p.y * 13.0 - flowPhase * 1.25 + p.x * 3.8 + warp * 1.35);',
+          '  float caustic = pow(max(0.0, 0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4)), 3.6);',
+          '  glow += mix(uAccent, warmGold, 0.6) * caustic * energy * (0.30 + 0.60 * focusBand);',
+          '  float meridianDist = (vUv.x - 0.032) / 0.009;',
+          '  float meridianX = exp(-(meridianDist * meridianDist));',
+          '  float meridianFocus = exp(-(dy * dy) / 0.022);',
+          '  float meridianCoreDist = (vUv.x - 0.032) / 0.003;',
+          '  float meridianCore = exp(-(meridianCoreDist * meridianCoreDist)) * exp(-(dy * dy) / 0.008);',
+          '  vec3 meridianTint = mix(uAccent, vec3(1.0, 0.90, 0.68), clamp(heat + energy * 0.3, 0.0, 1.0));',
+          '  glow += meridianTint * (meridianX * meridianFocus * 0.45 + meridianCore * 0.78) * energy;',
+          '  float ringDist = length(vec2(p.x + 0.16, p.y));',
+          '  float rings = sin(ringDist * 28.0 - uScrollPhase * 5.0);',
+          '  float arcMask = smoothstep(0.92, 0.995, rings) * exp(-ringDist * 1.6);',
+          '  glow += warmGold * arcMask * energy * 0.22;',
+          '  vec3 outRgb = clamp(bg + glow * 0.85, vec3(0.0), vec3(1.0));',
+          '  fragColor = vec4(outRgb, 1.0);',
+          '}'
+        ].join('\n');
+
+        function compile(type, src) {
+          var s = gl.createShader(type);
+          gl.shaderSource(s, src);
+          gl.compileShader(s);
+          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          return s;
+        }
+
+        var vs = compile(gl.VERTEX_SHADER, vsSrc);
+        var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
+        if (vs && fs) {
+          glProgram = gl.createProgram();
+          gl.attachShader(glProgram, vs);
+          gl.attachShader(glProgram, fs);
+          gl.linkProgram(glProgram);
+          if (gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
+            glLocs = {
+              viewport: gl.getUniformLocation(glProgram, 'uViewport'),
+              scrollPhase: gl.getUniformLocation(glProgram, 'uScrollPhase'),
+              scrollEnergy: gl.getUniformLocation(glProgram, 'uScrollEnergy'),
+              scrollDir: gl.getUniformLocation(glProgram, 'uScrollDir'),
+              focusY: gl.getUniformLocation(glProgram, 'uFocusY'),
+              notifHeat: gl.getUniformLocation(glProgram, 'uNotifHeat'),
+              accent: gl.getUniformLocation(glProgram, 'uAccent')
+            };
+            glVao = gl.createVertexArray();
+            gl.bindVertexArray(glVao);
+            var vbo = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+            var aPos = gl.getAttribLocation(glProgram, 'aPos');
+            gl.enableVertexAttribArray(aPos);
+            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+            gl.bindVertexArray(null);
+          } else {
+            glProgram = null;
+          }
+        }
+      }
+
+      // Critically damped spring matching Spring1D.kt
+      function makeSpring(val, stiffness, damping, eps) {
+        return { v: val, t: val, vel: 0, k: stiffness, d: damping, eps: eps || 0.002 };
+      }
+      function stepSpring(s, dt) {
+        var disp = s.v - s.t;
+        if (Math.abs(disp) < s.eps && Math.abs(s.vel) < 0.015) {
+          s.v = s.t;
+          s.vel = 0;
+          return false;
+        }
+        var omega = Math.sqrt(s.k);
+        var force = -s.k * disp - 2 * s.d * omega * s.vel;
+        s.vel += force * dt;
+        s.v += s.vel * dt;
+        return true;
+      }
+
+      var VW = 272;
+      var VH = 589;
+      var MAX_SCROLL = 185;
+      var scrollY = 0;
+      var scrollVel = 0;
+      var isDragging = false;
+      var isWaveActive = false;
+      var activeWaveChar = null;
+      var lastPointerY = 0;
+      var energySpring = makeSpring(0, 210, 0.92, 0.002);
+      var dirSpring = makeSpring(0, 170, 0.94, 0.004);
+      var focusSpring = makeSpring(0.38, 240, 0.94, 0.002);
+      var heatSpring = makeSpring(0, 160, 0.94, 0.003);
+      var waveSpring = makeSpring(0, 580, 0.88, 0.003);
+      var waveYSpring = makeSpring(220, 820, 0.92, 0.5);
+      var pulsePhase = 0; // > 0 runs smooth demo sweep
+      var rafId = null;
+      var lastTime = 0;
+      var isIdleNow = true;
+
+      var favApps = [
+        { name: 'Phone', glyph: 'P', col: '#195742', notif: null },
+        { name: 'Messages', glyph: 'M', col: '#1F456B', notif: ['Maya Lin · 2m', 'Are we still on for coffee at 1:30?'] },
+        { name: 'Browser', glyph: 'O', col: '#243870', notif: null },
+        { name: 'Mail', glyph: '@', col: '#612926', notif: ['GitHub · now', 'MozartHome v0.2.0-b17 released'] },
+        { name: 'Calendar', glyph: '17', col: '#24472E', notif: ['Design Sync · 15m', 'GLES 3.0 kinetic field review'] }
+      ];
+      var otherNotifs = [
+        ['Signal · Alex Rivera · 3m', 'Just installed b17 — kinetic lens feels alive'],
+        ['Spotify · Now Playing · now', 'Nocturne in E-flat Major — Vinyl Mix'],
+        ['Slack · #graphics · 12m', 'Anisotropic rim highlight merged']
+      ];
+      var waveSyms = '★ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+      function syncCanvasSize() {
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        var rect = screenEl.getBoundingClientRect();
+        var cw = Math.max(1, Math.round((rect.width || VW) * dpr));
+        var ch = Math.max(1, Math.round((rect.height || VH) * dpr));
+        if (glCanvas.width !== cw || glCanvas.height !== ch) {
+          glCanvas.width = cw;
+          glCanvas.height = ch;
+        }
+        if (uiCanvas.width !== cw || uiCanvas.height !== ch) {
+          uiCanvas.width = cw;
+          uiCanvas.height = ch;
+        }
+      }
+
+      function focalWeight(cy, fy, vh) {
+        var sig = Math.max(vh * 0.22, 1);
+        var d = cy - fy;
+        return Math.exp(-(d * d) / (2 * sig * sig));
+      }
+
+      function roundRectPath(c, x, y, w, h, r) {
+        var rr = Math.min(r, w * 0.5, h * 0.5);
+        c.beginPath();
+        c.moveTo(x + rr, y);
+        c.lineTo(x + w - rr, y);
+        c.quadraticCurveTo(x + w, y, x + w, y + rr);
+        c.lineTo(x + w, y + h - rr);
+        c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+        c.lineTo(x + rr, y + h);
+        c.quadraticCurveTo(x, y + h, x, y + h - rr);
+        c.lineTo(x, y + rr);
+        c.quadraticCurveTo(x, y, x + rr, y);
+        c.closePath();
+      }
+
+      function drawPadlockIcon(c, x, y, size) {
+        var cx = x + size * 0.5;
+        var cy = y + size * 0.5;
+        c.save();
+        c.beginPath();
+        c.arc(cx, cy, size * 0.5, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(24, 22, 19, 0.80)';
+        c.fill();
+        c.strokeStyle = 'rgba(185, 178, 165, 0.88)';
+        c.lineWidth = 1.6;
+        c.beginPath();
+        c.arc(cx, cy - size * 0.10, size * 0.17, Math.PI, 0, false);
+        c.stroke();
+        roundRectPath(c, cx - size * 0.24, cy - size * 0.04, size * 0.48, size * 0.34, 2.5);
+        c.fillStyle = 'rgba(185, 178, 165, 0.90)';
+        c.fill();
+        c.beginPath();
+        c.arc(cx, cy + size * 0.11, 1.5, 0, Math.PI * 2);
+        c.fillStyle = '#141311';
+        c.fill();
+        c.restore();
+      }
+
+      function drawGearIcon(c, cx, cy, size, rot, alpha) {
+        if (alpha <= 0.02) return;
+        c.save();
+        c.globalAlpha = alpha;
+        c.beginPath();
+        c.arc(cx, cy, size * 0.52, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(24, 22, 19, 0.92)';
+        c.fill();
+        c.translate(cx, cy);
+        c.rotate(rot);
+        var teeth = 8;
+        var rOut = size * 0.34;
+        var rIn = size * 0.24;
+        c.beginPath();
+        for (var i = 0; i < teeth * 2; i++) {
+          var a = (i / (teeth * 2)) * Math.PI * 2;
+          var rr = (i % 2 === 0) ? rOut : rIn;
+          var px = Math.cos(a) * rr;
+          var py = Math.sin(a) * rr;
+          if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
+        }
+        c.closePath();
+        c.fillStyle = '#E2B475';
+        c.fill();
+        c.beginPath();
+        c.arc(0, 0, size * 0.10, 0, Math.PI * 2);
+        c.fillStyle = '#141311';
+        c.fill();
+        c.restore();
+      }
+
+      function renderFrame(moving) {
+        syncCanvasSize();
+        var cw = uiCanvas.width;
+        var ch = uiCanvas.height;
+        var scaleX = cw / VW;
+        var scaleY = ch / VH;
+        var energy = Math.max(0, Math.min(1, energySpring.v));
+        var phase = scrollY / VH;
+
+        if (gl && glProgram) {
+          gl.viewport(0, 0, cw, ch);
+          gl.useProgram(glProgram);
+          gl.uniform2f(glLocs.viewport, cw, ch);
+          gl.uniform1f(glLocs.scrollPhase, phase);
+          gl.uniform1f(glLocs.scrollEnergy, energy);
+          gl.uniform1f(glLocs.scrollDir, dirSpring.v);
+          gl.uniform1f(glLocs.focusY, focusSpring.v);
+          gl.uniform1f(glLocs.notifHeat, heatSpring.v);
+          gl.uniform3f(glLocs.accent, 0.89, 0.71, 0.46);
+          gl.bindVertexArray(glVao);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          gl.bindVertexArray(null);
+        }
+
+        ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
+        ctx.clearRect(0, 0, VW, VH);
+
+        if (!glProgram) {
+          var grad = ctx.createLinearGradient(0, 0, 0, VH);
+          grad.addColorStop(0, '#0C0B0A');
+          grad.addColorStop(1, '#14120F');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, VW, VH);
+        }
+
+        // Top header clock + vertical brass bar
+        var headerTop = 32;
+        ctx.fillStyle = 'rgba(226, 180, 117, 0.9)';
+        roundRectPath(ctx, 13, headerTop + 3, 2.2, 46, 1.1);
+        ctx.fill();
+
+        ctx.fillStyle = '#F5F2EB';
+        ctx.font = '600 31px Inter, sans-serif';
+        ctx.fillText('12:34', 22, headerTop + 28);
+        ctx.fillStyle = '#B9B2A5';
+        ctx.font = '500 10.5px Inter, sans-serif';
+        ctx.fillText('Thu, Dec 17', 23, headerTop + 44);
+
+        // Live FPS telemetry pill
+        var pillW = 90;
+        var pillH = 16;
+        var pillX = (VW - pillW) * 0.5 + 14;
+        var pillY = 12;
+        roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH * 0.5);
+        ctx.fillStyle = 'rgba(24, 22, 19, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = moving ? 'rgba(226, 180, 117, 0.85)' : 'rgba(245, 242, 235, 0.16)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.fillStyle = moving ? '#E2B475' : '#8A8479';
+        ctx.font = '600 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(moving ? '120 FPS · ACTIVE' : '0 FPS · IDLE', pillX + pillW * 0.5, pillY + 10.5);
+        ctx.textAlign = 'left';
+
+        // Compact top-right SDF padlock icon
+        drawPadlockIcon(ctx, VW - 36, headerTop + 1, 22);
+
+        // List viewport
+        var listTop = 94;
+        var listBot = VH - 14;
+        var listH = listBot - listTop;
+        var focusY = listTop + listH * focusSpring.v;
+        var rowH = 42;
+        var inlineH = 34;
+        var iconS = 30;
+        var rowLeft = 12;
+        var rowW = VW - 48;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, listTop - 4, VW, listH + 8);
+        ctx.clip();
+
+        var cy = listTop - scrollY;
+        favApps.forEach(function (app) {
+          var rowAlpha = 1;
+          if (cy + rowH < listTop + 14) rowAlpha = Math.max(0, (cy + rowH - listTop) / 14);
+          if (cy > listBot - 16) rowAlpha = Math.max(0, (listBot - cy) / 16);
+          if (rowAlpha > 0.02) {
+            var rcy = cy + rowH * 0.5;
+            var lw = focalWeight(rcy, focusY, listH);
+            var lscale = 1 + (0.085 * lw - 0.035 * (1 - lw)) * energy;
+            var dshift = 7.5 * lw * energy;
+            ctx.save();
+            ctx.globalAlpha = rowAlpha;
+            if (energy > 0.04 && lw > 0.35) {
+              var th = 14 * (0.65 + 0.35 * lw);
+              ctx.fillStyle = 'rgba(226, 180, 117, ' + (energy * lw).toFixed(3) + ')';
+              roundRectPath(ctx, rowLeft - 4 + dshift * 0.35, rcy - th * 0.5, 2, th, 1);
+              ctx.fill();
+            }
+            var si = iconS * lscale;
+            var ix = rowLeft + 4 + dshift + (iconS - si) * 0.5;
+            var iy = cy + (rowH - si) * 0.5;
+            roundRectPath(ctx, ix, iy, si, si, si * 0.27);
+            ctx.fillStyle = app.col;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(245, 242, 235, 0.20)';
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+
+            ctx.fillStyle = '#F5F2EB';
+            ctx.font = '600 ' + (si * 0.44).toFixed(1) + 'px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(app.glyph, ix + si * 0.5, iy + si * 0.65);
+            ctx.textAlign = 'left';
+
+            ctx.font = '400 12px Inter, sans-serif';
+            ctx.fillText(app.name, rowLeft + 44 + dshift, cy + rowH * 0.59);
+            ctx.restore();
+          }
+          cy += rowH;
+
+          if (app.notif) {
+            var nAlpha = 1;
+            if (cy + inlineH < listTop + 14) nAlpha = Math.max(0, (cy + inlineH - listTop) / 14);
+            if (cy > listBot - 16) nAlpha = Math.max(0, (listBot - cy) / 16);
+            if (nAlpha > 0.02) {
+              var ccy = cy + inlineH * 0.5;
+              var lw2 = focalWeight(ccy, focusY, listH);
+              var cscale = 1 + (0.065 * lw2 - 0.025 * (1 - lw2)) * energy;
+              var dshift2 = 9 * lw2 * energy;
+              var bw = rowW - 46;
+              var bh = inlineH - 4;
+              var sw = bw * cscale;
+              var sh = bh * cscale;
+              var nx = rowLeft + 40 + dshift2 - (sw - bw) * 0.15;
+              var ny = cy + 2 - (sh - bh) * 0.5;
+              ctx.save();
+              ctx.globalAlpha = nAlpha;
+              roundRectPath(ctx, nx, ny, sw, sh, 8);
+              var gSpec = ctx.createLinearGradient(nx, ny, nx, ny + sh);
+              gSpec.addColorStop(0, 'rgba(32, 30, 26, 0.90)');
+              gSpec.addColorStop(1, 'rgba(20, 19, 16, 0.86)');
+              ctx.fillStyle = gSpec;
+              ctx.fill();
+              ctx.strokeStyle = (lw2 * energy > 0.42) ? 'rgba(226, 180, 117, 0.65)' : 'rgba(245, 242, 235, 0.16)';
+              ctx.lineWidth = 0.9;
+              ctx.stroke();
+
+              roundRectPath(ctx, nx + 4.5, ny + 5, 2, sh - 10, 1);
+              ctx.fillStyle = '#E2B475';
+              ctx.fill();
+
+              ctx.fillStyle = '#F5F2EB';
+              ctx.font = '600 9.5px Inter, sans-serif';
+              ctx.fillText(app.notif[0], nx + 10.5, ny + 12.5);
+              ctx.fillStyle = '#B9B2A5';
+              ctx.font = '400 8.5px Inter, sans-serif';
+              ctx.fillText(app.notif[1], nx + 10.5, ny + 23.5);
+              ctx.restore();
+            }
+            cy += inlineH;
+          }
+        });
+
+        // NOTIFICATIONS section below Favorites
+        if (cy + 20 > listTop && cy < listBot) {
+          ctx.fillStyle = '#E2B475';
+          ctx.beginPath();
+          ctx.arc(15, cy + 10, 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#7C766C';
+          ctx.font = '600 8px "JetBrains Mono", monospace';
+          ctx.fillText('NOTIFICATIONS', 21, cy + 13);
+        }
+        cy += 20;
+
+        otherNotifs.forEach(function (pair) {
+          var chCard = 46;
+          var nAlpha = 1;
+          if (cy + chCard < listTop + 14) nAlpha = Math.max(0, (cy + chCard - listTop) / 14);
+          if (cy > listBot - 16) nAlpha = Math.max(0, (listBot - cy) / 16);
+          if (nAlpha > 0.02) {
+            var ccy = cy + chCard * 0.5;
+            var lw3 = focalWeight(ccy, focusY, listH);
+            var cscale3 = 1 + (0.07 * lw3 - 0.03 * (1 - lw3)) * energy;
+            var dshift3 = 9 * lw3 * energy;
+            var bw3 = VW - 56;
+            var bh3 = chCard - 4;
+            var cw3 = bw3 * cscale3;
+            var ch3 = bh3 * cscale3;
+            var cx3 = 14 + dshift3 - (cw3 - bw3) * 0.15;
+            var cy3 = cy - (ch3 - bh3) * 0.5;
+            ctx.save();
+            ctx.globalAlpha = nAlpha;
+            roundRectPath(ctx, cx3, cy3, cw3, ch3, 10);
+            var gSpec3 = ctx.createLinearGradient(cx3, cy3, cx3, cy3 + ch3);
+            gSpec3.addColorStop(0, 'rgba(32, 30, 26, 0.90)');
+            gSpec3.addColorStop(1, 'rgba(20, 19, 16, 0.86)');
+            ctx.fillStyle = gSpec3;
+            ctx.fill();
+            ctx.strokeStyle = (lw3 * energy > 0.42) ? 'rgba(226, 180, 117, 0.70)' : 'rgba(245, 242, 235, 0.16)';
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+
+            roundRectPath(ctx, cx3 + 5, cy3 + 7, 2, ch3 - 14, 1);
+            ctx.fillStyle = '#E2B475';
+            ctx.fill();
+
+            ctx.fillStyle = '#E2B475';
+            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.fillText(pair[0], cx3 + 12, cy3 + 16);
+            ctx.fillStyle = '#B9B2A5';
+            ctx.font = '400 9.2px Inter, sans-serif';
+            ctx.fillText(pair[1], cx3 + 12, cy3 + 30);
+            ctx.restore();
+          }
+          cy += chCard;
+        });
+
+        ctx.restore();
+
+        // Scroll-revealed rotating SDF Settings gear in bottom-left
+        var reveal = Math.max(0, Math.min(1, (scrollY - 12) / 36));
+        if (reveal > 0.02) {
+          var gearBaseY = VH - 27 + (1 - reveal) * 12;
+          drawGearIcon(ctx, 26, gearBaseY, 26 * (0.75 + 0.25 * reveal), reveal * 0.9, reveal);
+        }
+
+        // Right-edge Alphabet Wave rail
+        var railW = 22;
+        var railX = VW - 27;
+        var railTop = 82;
+        var railH = VH - 98;
+        var step = railH / waveSyms.length;
+        roundRectPath(ctx, railX, railTop - 6, railW, railH + 12, 8);
+        ctx.fillStyle = 'rgba(20, 19, 17, 0.86)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(245, 242, 235, 0.16)';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
+
+        ctx.textAlign = 'center';
+        for (var i = 0; i < waveSyms.length; i++) {
+          var chSym = waveSyms[i];
+          var itemCY = railTop + (i + 0.5) * step;
+          var peak = 0;
+          if (waveSpring.v > 0.005) {
+            var dist = itemCY - waveYSpring.v;
+            peak = waveSpring.v * Math.exp(-(dist * dist) / (2 * 40 * 40));
+          }
+          var shift = -27 * peak;
+          var isAct = activeWaveChar === chSym || (!activeWaveChar && chSym === '★');
+          ctx.fillStyle = (isAct || peak > 0.35) ? '#E2B475' : '#F5F2EB';
+          ctx.font = '700 ' + (8.5 + 4 * peak).toFixed(1) + 'px Inter, sans-serif';
+          ctx.fillText(chSym, railX + railW * 0.5 + shift, itemCY + 3);
+        }
+        ctx.textAlign = 'left';
+
+        // Floating wave bubble
+        if (activeWaveChar && waveSpring.v > 0.05) {
+          var bSize = 42;
+          var bX = railX - 34 - bSize;
+          var bY = Math.max(railTop - 4, Math.min(railTop + railH - bSize + 4, waveYSpring.v - bSize * 0.5));
+          ctx.save();
+          ctx.globalAlpha = waveSpring.v;
+          roundRectPath(ctx, bX, bY, bSize, bSize, 11);
+          ctx.fillStyle = 'rgba(22, 21, 18, 0.96)';
+          ctx.fill();
+          ctx.strokeStyle = '#E2B475';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+          ctx.fillStyle = '#E2B475';
+          ctx.font = '700 18px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(activeWaveChar, bX + bSize * 0.5, bY + 27);
+          ctx.restore();
+        }
+      }
+
+      function tick(now) {
+        rafId = null;
+        if (!lastTime) lastTime = now;
+        var dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+        lastTime = now;
+        var moving = false;
+
+        if (pulsePhase > 0) {
+          pulsePhase += dt * 0.72;
+          var t = Math.min(1, pulsePhase - 0.0001);
+          var sweep = Math.sin(t * Math.PI);
+          scrollY = sweep * 135;
+          energySpring.t = Math.sin(t * Math.PI) * 0.98;
+          dirSpring.t = Math.cos(t * Math.PI) * 0.9;
+          focusSpring.t = 0.36 + sweep * 0.14;
+          heatSpring.t = sweep > 0.15 ? 1 : 0;
+          moving = true;
+          if (pulsePhase >= 1.0) {
+            pulsePhase = 0;
+            scrollVel = 0;
+          }
+        } else if (!isDragging) {
+          if (Math.abs(scrollVel) > 6) {
+            scrollY += scrollVel * dt;
+            var fric = (scrollY < 0 || scrollY > MAX_SCROLL) ? 14 : 4.2;
+            scrollVel *= Math.exp(-fric * dt);
+            moving = true;
+          } else {
+            scrollVel = 0;
+          }
+          if (scrollY < 0) {
+            scrollY *= Math.exp(-16 * dt);
+            if (Math.abs(scrollY) < 0.4) scrollY = 0; else moving = true;
+          } else if (scrollY > MAX_SCROLL) {
+            var over = scrollY - MAX_SCROLL;
+            over *= Math.exp(-16 * dt);
+            if (over < 0.4) scrollY = MAX_SCROLL; else { scrollY = MAX_SCROLL + over; moving = true; }
+          }
+          var spd = Math.abs(scrollVel);
+          energySpring.t = isWaveActive ? 0.45 : Math.min(1, spd / 1100);
+          dirSpring.t = Math.max(-1, Math.min(1, scrollVel / 900));
+          if (spd < 30 && !isWaveActive) focusSpring.t = 0.38;
+          heatSpring.t = (energySpring.v > 0.04) ? 1 : 0;
+        } else {
+          moving = true;
+        }
+
+        if (stepSpring(energySpring, dt)) moving = true;
+        if (stepSpring(dirSpring, dt)) moving = true;
+        if (stepSpring(focusSpring, dt)) moving = true;
+        if (stepSpring(heatSpring, dt)) moving = true;
+        if (stepSpring(waveSpring, dt)) moving = true;
+        if (stepSpring(waveYSpring, dt)) moving = true;
+
+        isIdleNow = !moving;
+        renderFrame(moving);
+        if (moving && activeStageTab === '0') {
+          rafId = requestAnimationFrame(tick);
+        } else {
+          lastTime = 0;
+        }
+      }
+
+      function scheduleFrame() {
+        if (activeStageTab !== '0') return;
+        if (!rafId) {
+          lastTime = 0;
+          rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      function toVirtualCoords(clientX, clientY) {
+        var r = screenEl.getBoundingClientRect();
+        return {
+          x: ((clientX - r.left) / Math.max(r.width, 1)) * VW,
+          y: ((clientY - r.top) / Math.max(r.height, 1)) * VH
+        };
+      }
+
+      screenEl.addEventListener('pointerdown', function (e) {
+        if (activeStageTab !== '0') return;
+        pulsePhase = 0;
+        var pt = toVirtualCoords(e.clientX, e.clientY);
+        lastPointerY = pt.y;
+        scrollVel = 0;
+        if (pt.x >= VW - 36) {
+          isWaveActive = true;
+          waveSpring.t = 1;
+          waveYSpring.v = pt.y;
+          waveYSpring.t = pt.y;
+          var idx = Math.max(0, Math.min(waveSyms.length - 1, Math.floor(((pt.y - 82) / (VH - 98)) * waveSyms.length)));
+          activeWaveChar = waveSyms[idx];
+        } else {
+          isDragging = true;
+          screenEl.setPointerCapture && screenEl.setPointerCapture(e.pointerId);
+        }
+        scheduleFrame();
+      });
+
+      window.addEventListener('pointermove', function (e) {
+        if (activeStageTab !== '0') return;
+        if (!isDragging && !isWaveActive) return;
+        var pt = toVirtualCoords(e.clientX, e.clientY);
+        if (isWaveActive) {
+          waveYSpring.t = pt.y;
+          var idx = Math.max(0, Math.min(waveSyms.length - 1, Math.floor(((pt.y - 82) / (VH - 98)) * waveSyms.length)));
+          activeWaveChar = waveSyms[idx];
+          scheduleFrame();
+          return;
+        }
+        var step = lastPointerY - pt.y;
+        lastPointerY = pt.y;
+        var next = scrollY + step;
+        scrollY = next < 0 ? next * 0.35 : (next > MAX_SCROLL ? MAX_SCROLL + (next - MAX_SCROLL) * 0.35 : next);
+        scrollVel = step * 35;
+        energySpring.t = Math.max(0.4, Math.min(1, Math.abs(step) / 9));
+        dirSpring.t = Math.max(-1, Math.min(1, step / 8));
+        focusSpring.t = Math.max(0.22, Math.min(0.72, pt.y / VH));
+        heatSpring.t = 1;
+        scheduleFrame();
+      });
+
+      function endPointer() {
+        if (isWaveActive) {
+          isWaveActive = false;
+          activeWaveChar = null;
+          waveSpring.t = 0;
+          scheduleFrame();
+        }
+        if (isDragging) {
+          isDragging = false;
+          scheduleFrame();
+        }
+      }
+
+      window.addEventListener('pointerup', endPointer);
+      window.addEventListener('pointercancel', endPointer);
+
+      screenEl.addEventListener('wheel', function (e) {
+        if (activeStageTab !== '0') return;
+        e.preventDefault();
+        pulsePhase = 0;
+        var delta = Math.max(-40, Math.min(40, e.deltaY * 0.55));
+        scrollY = Math.max(0, Math.min(MAX_SCROLL, scrollY + delta));
+        scrollVel = delta * 12;
+        energySpring.t = Math.max(0.55, Math.min(1, Math.abs(delta) / 22));
+        dirSpring.t = Math.max(-1, Math.min(1, delta / 18));
+        heatSpring.t = 1;
+        scheduleFrame();
+      }, { passive: false });
+
+      if (pulseBtn) {
+        pulseBtn.addEventListener('click', function () {
+          if (activeStageTab !== '0') {
+            var firstTab = document.querySelector('[data-stage-tab="0"]');
+            firstTab && firstTab.click();
+          }
+          scrollVel = 0;
+          pulsePhase = 0.001;
+          scheduleFrame();
+        });
+      }
+
+      window.addEventListener('resize', function () {
+        renderFrame(!isIdleNow);
+      });
+
+      renderFrame(false);
+      var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduceMotion) {
+        setTimeout(function () {
+          if (activeStageTab === '0' && !isDragging && !isWaveActive) {
+            pulsePhase = 0.001;
+            scheduleFrame();
+          }
+        }, 450);
+      }
     })();
   </script>
 </body>
