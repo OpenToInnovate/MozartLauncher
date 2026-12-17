@@ -196,6 +196,23 @@ class AppRepository(
         }
     }
 
+    fun openHomeSettings() {
+        val opened = runCatching {
+            val intent = Intent(Settings.ACTION_HOME_SETTINGS).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appContext.startActivity(intent)
+        }.isSuccess
+        if (!opened) {
+            runCatching {
+                val fallback = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                appContext.startActivity(fallback)
+            }
+        }
+    }
+
     fun requestUninstall(packageName: String) {
         runCatching {
             val intent = Intent(Intent.ACTION_DELETE).apply {

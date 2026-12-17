@@ -173,6 +173,10 @@ class MainActivity : Activity() {
                     appRepository?.openAppInfo(packageName)
                 }
 
+                override fun onOpenHomeSettings() {
+                    appRepository?.openHomeSettings()
+                }
+
                 override fun onOpenNotification(item: NotificationItem) {
                     val pi = NotificationStore.shared.getContentIntent(item.key) ?: return
                     createdLockController.requestUnlock(this@MainActivity) {

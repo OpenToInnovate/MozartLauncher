@@ -421,7 +421,7 @@
       <div class="cta-row">
         <a class="btn-primary" id="apk-download-btn" href="./MozartLauncher-latest.apk" download="MozartLauncher.apk">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>
-          <span>Download APK (1-Click)</span>
+          <span id="apk-download-label">Download APK (1-Click)</span>
         </a>
         <a class="btn-secondary" href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">
           View Source on GitHub
@@ -506,8 +506,8 @@
       <div class="steps-grid">
         <div class="glass-card">
           <div class="step-num">1</div>
-          <h3>Download & Install</h3>
-          <p>Tap <strong>Download APK (1-Click)</strong> above on your Android device and open the downloaded APK to install.</p>
+          <h3>Download &amp; Install</h3>
+          <p>Tap <strong>Download</strong> above on your Android device and open the APK to install. Upgrading on Android 13? Tap <strong>Home</strong> (bottom-left in Mozart) to temporarily switch to your stock launcher before installing so updates keep your Favorites and Notification Access without uninstalling.</p>
         </div>
         <div class="glass-card">
           <div class="step-num">2</div>
@@ -536,8 +536,15 @@
         if (!info) return;
         if (info.apkFile) {
           var btn = document.getElementById('apk-download-btn');
-          btn.setAttribute('href', './' + info.apkFile);
+          var cacheSuffix = info.versionCode ? '?v=' + info.versionCode : '';
+          btn.setAttribute('href', './' + info.apkFile + cacheSuffix);
           btn.setAttribute('download', info.apkFile);
+        }
+        if (info.version && info.buildNumber) {
+          var labelEl = document.getElementById('apk-download-label');
+          if (labelEl) {
+            labelEl.textContent = 'Download v' + info.version + '-b' + info.buildNumber + ' (1-Click)';
+          }
         }
         if (info.version) {
           var ver = 'v' + info.version + (info.buildNumber ? ' (build ' + info.buildNumber + ')' : '');

@@ -231,4 +231,24 @@ class LayoutEngineTest {
         val result = LayoutEngine.filterApps(apps, "cal")
         assertEquals(listOf("Calculator", "My Calendar"), result.map { it.label })
     }
+
+    @Test
+    fun bottomLeftHomeSwitchPillHitTestsCleanlyWithoutOverlappingSearchFab() {
+        val sink = RecordingSink()
+        val input = baseInput(mode = HomeViewMode.FAVORITES)
+        engine.emitScene(input, sink)
+
+        assertTrue(sink.texts.contains("Home"))
+        assertTrue(sink.texts.contains("Search"))
+
+        val y = metrics.height - metrics.bottomInset - metrics.dp(36f)
+        assertEquals(
+            LayoutEngine.HitTarget.SwitchHomePill,
+            engine.hitTest(input, metrics.dp(50f), y)
+        )
+        assertEquals(
+            LayoutEngine.HitTarget.SearchFab,
+            engine.hitTest(input, metrics.width - metrics.dp(60f), y)
+        )
+    }
 }

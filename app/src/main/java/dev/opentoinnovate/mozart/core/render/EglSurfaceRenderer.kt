@@ -186,7 +186,7 @@ class EglSurfaceRenderer(
         }
         if (posted) {
             try {
-                latch.await(1500L, TimeUnit.MILLISECONDS)
+                latch.await(300L, TimeUnit.MILLISECONDS)
             } catch (_: InterruptedException) {
                 Thread.currentThread().interrupt()
             }

@@ -40,6 +40,7 @@ jobs:
           echo "$MOZART_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/mozart-release.jks"
           echo "MOZART_KEYSTORE_PATH=${{ runner.temp }}/mozart-release.jks" >> "$GITHUB_ENV"
           echo "MOZART_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+          echo "MOZART_VERSION_NAME=0.1.0-b${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
       - name: Run unit tests, build signed release APK & lint
         env:
@@ -58,7 +59,9 @@ jobs:
         run: |
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
-          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
+          "$AAPT2" dump badging "$APK_PATH" | head -n 3
+          "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 29 "$APK_PATH"
           rm -f "${{ runner.temp }}/mozart-release.jks"
 
       - name: Upload release APK artifact

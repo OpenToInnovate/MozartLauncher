@@ -37,6 +37,7 @@ class MozartSurfaceView(
         fun onClearSearch()
         fun onRequestNotificationAccess()
         fun onOpenSelfAppInfo()
+        fun onOpenHomeSettings()
         fun onOpenNotification(item: NotificationItem)
         fun onUnlockRequested()
     }
@@ -76,6 +77,11 @@ class MozartSurfaceView(
                 longPressTriggered = true
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 callbacks.onOpenAppPopup(t.app)
+            }
+            LayoutEngine.HitTarget.SwitchHomePill -> {
+                longPressTriggered = true
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                callbacks.onOpenSelfAppInfo()
             }
             else -> Unit
         }
@@ -133,6 +139,9 @@ class MozartSurfaceView(
                         renderer.requestFrame()
                     }
                     is LayoutEngine.HitTarget.LockClock -> {
+                        postDelayed(longPressRunnable, longPressTimeout)
+                    }
+                    LayoutEngine.HitTarget.SwitchHomePill -> {
                         postDelayed(longPressRunnable, longPressTimeout)
                     }
                     else -> Unit
@@ -312,6 +321,7 @@ class MozartSurfaceView(
             }
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
             LayoutEngine.HitTarget.OpenSelfAppInfo -> callbacks.onOpenSelfAppInfo()
+            LayoutEngine.HitTarget.SwitchHomePill -> callbacks.onOpenHomeSettings()
             is LayoutEngine.HitTarget.NotificationCard -> callbacks.onOpenNotification(target.item)
 
             // App Pop-Up Actions

@@ -68,6 +68,7 @@ class LayoutEngine {
         data object UnlockArea : HitTarget
 
         data object LockButton : HitTarget
+        data object SwitchHomePill : HitTarget
         data object FavoritesBackPill : HitTarget
         data class AppRow(val index: Int, val app: AppEntry, val isFavoriteList: Boolean) : HitTarget
         data class AppFavoriteToggle(val app: AppEntry) : HitTarget
@@ -350,6 +351,10 @@ class LayoutEngine {
             HomeViewMode.FAVORITES -> emitFavoritesHome(input, alpha, shiftY, sink)
             HomeViewMode.ALL_APPS -> emitAllAppsHome(input, alpha, shiftY, sink)
             HomeViewMode.SEARCH -> emitSearchHome(input, alpha, shiftY, sink)
+        }
+
+        if (input.homeMode != HomeViewMode.SEARCH) {
+            emitHomeSwitchPill(input, alpha, shiftY, sink)
         }
 
         if (input.homeMode != HomeViewMode.SEARCH && input.apps.isNotEmpty()) {
@@ -998,6 +1003,44 @@ class LayoutEngine {
         )
     }
 
+    private fun emitHomeSwitchPill(
+        input: SceneInput,
+        alpha: Float,
+        shiftY: Float,
+        sink: RenderSink
+    ) {
+        val m = input.metrics
+        val p = input.palette
+        val pillW = m.dp(74f)
+        val pillH = m.dp(42f)
+        val pillX = homeSwitchLeftX(m)
+        val pillY = homeSwitchTopY(m) + shiftY
+
+        sink.drawRect(
+            x = pillX,
+            y = pillY,
+            w = pillW,
+            h = pillH,
+            cornerRadius = pillH * 0.5f,
+            borderWidth = m.dp(1f),
+            shadowSoftness = m.dp(10f),
+            fillColor = p.glassSurface,
+            fillAlphaScale = alpha,
+            borderColor = p.hairlineBorder,
+            borderAlphaScale = alpha
+        )
+        sink.drawText(
+            text = "Home",
+            x = pillX + pillW * 0.5f,
+            y = pillY + m.dp(12.5f),
+            sizePx = m.dp(13f),
+            color = p.textSecondary,
+            alphaScale = alpha,
+            bold = true,
+            alignCenterX = pillX + pillW * 0.5f
+        )
+    }
+
     private fun emitSearchFab(
         input: SceneInput,
         alpha: Float,
@@ -1506,6 +1549,14 @@ class LayoutEngine {
         }
 
         if (input.homeMode != HomeViewMode.SEARCH) {
+            val homeW = m.dp(74f)
+            val homeH = m.dp(42f)
+            val homeX = homeSwitchLeftX(m)
+            val homeY = homeSwitchTopY(m)
+            if (x in homeX..(homeX + homeW) && y in homeY..(homeY + homeH)) {
+                return HitTarget.SwitchHomePill
+            }
+
             val fabW = m.dp(88f)
             val fabH = m.dp(42f)
             val fabX = searchFabLeftX(m)
@@ -1795,6 +1846,9 @@ class LayoutEngine {
         m.topInset + m.dp(if (hasMath) 128f else 64f)
 
     private fun searchListBottomY(m: Metrics): Float = searchPillTopY(m) - m.dp(10f)
+
+    private fun homeSwitchLeftX(m: Metrics): Float = m.dp(18f)
+    private fun homeSwitchTopY(m: Metrics): Float = searchFabTopY(m)
 
     private fun searchFabLeftX(m: Metrics): Float = m.width - m.dp(108f)
     private fun searchFabTopY(m: Metrics): Float = m.height - m.bottomInset - m.dp(58f)

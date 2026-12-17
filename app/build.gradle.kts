@@ -5,6 +5,9 @@ plugins {
 
 val mozartVersionCode = System.getenv("MOZART_VERSION_CODE")?.toIntOrNull()
     ?: (project.findProperty("mozartVersionCode")?.toString()?.toIntOrNull() ?: 2)
+val mozartVersionName = System.getenv("MOZART_VERSION_NAME")
+    ?.takeIf { it.isNotBlank() }
+    ?: "0.1.0-local"
 
 val keystorePath = System.getenv("MOZART_KEYSTORE_PATH")
 val keystorePassword = System.getenv("MOZART_KEYSTORE_PASSWORD")
@@ -25,7 +28,12 @@ android {
         minSdk = 29
         targetSdk = 35
         versionCode = mozartVersionCode
-        versionName = "0.1.0"
+        versionName = mozartVersionName
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     signingConfigs {
@@ -35,7 +43,7 @@ android {
                 storePassword = keystorePassword
                 keyAlias = keyAliasValue
                 keyPassword = keyPasswordValue
-                enableV1Signing = true
+                enableV1Signing = false
                 enableV2Signing = true
                 enableV3Signing = true
             }
@@ -46,6 +54,9 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            vcsInfo {
+                include = false
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
