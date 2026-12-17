@@ -50,6 +50,9 @@ class RenderBatch(
     private var kineticUnlockLoc = -1
     private var kineticNotifHeatLoc = -1
     private var kineticAccentLoc = -1
+    private var kineticLaunchOriginLoc = -1
+    private var kineticLaunchProgressLoc = -1
+    private var kineticMotionStyleLoc = -1
 
     private var kfScrollPhase = 0f
     private var kfScrollEnergy = 0f
@@ -60,6 +63,10 @@ class RenderBatch(
     private var kfAccentR = 0.89f
     private var kfAccentG = 0.71f
     private var kfAccentB = 0.46f
+    private var kfLaunchOriginX = 0.5f
+    private var kfLaunchOriginY = 0.5f
+    private var kfLaunchProgress = 0f
+    private var kfMotionStyle = 0f
 
     private var sdfProgram = 0
     private var sdfViewportLoc = -1
@@ -84,6 +91,9 @@ class RenderBatch(
         kineticUnlockLoc = GLES30.glGetUniformLocation(kineticProgram, "uUnlock")
         kineticNotifHeatLoc = GLES30.glGetUniformLocation(kineticProgram, "uNotifHeat")
         kineticAccentLoc = GLES30.glGetUniformLocation(kineticProgram, "uAccent")
+        kineticLaunchOriginLoc = GLES30.glGetUniformLocation(kineticProgram, "uLaunchOrigin")
+        kineticLaunchProgressLoc = GLES30.glGetUniformLocation(kineticProgram, "uLaunchProgress")
+        kineticMotionStyleLoc = GLES30.glGetUniformLocation(kineticProgram, "uMotionStyle")
 
         sdfProgram = Shaders.compileProgram(Shaders.SDF_RECT_VERTEX, Shaders.SDF_RECT_FRAGMENT)
         sdfViewportLoc = GLES30.glGetUniformLocation(sdfProgram, "uViewport")
@@ -154,7 +164,11 @@ class RenderBatch(
         focusY: Float,
         unlock: Float,
         notifHeat: Float,
-        accent: FloatArray
+        accent: FloatArray,
+        launchOriginX: Float = 0.5f,
+        launchOriginY: Float = 0.5f,
+        launchProgress: Float = 0f,
+        motionStyle: Float = 0f
     ) {
         kfScrollPhase = scrollPhase
         kfScrollEnergy = scrollEnergy
@@ -165,6 +179,10 @@ class RenderBatch(
         kfAccentR = accent[0]
         kfAccentG = accent[1]
         kfAccentB = accent[2]
+        kfLaunchOriginX = launchOriginX
+        kfLaunchOriginY = launchOriginY
+        kfLaunchProgress = launchProgress
+        kfMotionStyle = motionStyle
     }
 
     private fun configureInstancedVao(vao: Int, instanceVbo: Int) {
@@ -351,6 +369,9 @@ class RenderBatch(
             GLES30.glUniform1f(kineticUnlockLoc, kfUnlock)
             GLES30.glUniform1f(kineticNotifHeatLoc, kfNotifHeat)
             GLES30.glUniform3f(kineticAccentLoc, kfAccentR, kfAccentG, kfAccentB)
+            GLES30.glUniform2f(kineticLaunchOriginLoc, kfLaunchOriginX, kfLaunchOriginY)
+            GLES30.glUniform1f(kineticLaunchProgressLoc, kfLaunchProgress)
+            GLES30.glUniform1f(kineticMotionStyleLoc, kfMotionStyle)
             GLES30.glBindVertexArray(kineticVao)
             GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
         }

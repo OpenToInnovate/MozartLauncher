@@ -11,7 +11,10 @@ import dev.opentoinnovate.mozart.core.state.ThemePalette
  */
 object DynamicThemeProvider {
 
-    fun buildPalette(context: Context): ThemePalette {
+    fun buildPalette(context: Context, customAccentArgb: Int? = null): ThemePalette {
+        if (customAccentArgb != null) {
+            return ThemePalette.fromArgb(customAccentArgb)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             return runCatching {
                 val colorInt = context.getColor(android.R.color.system_accent1_200)

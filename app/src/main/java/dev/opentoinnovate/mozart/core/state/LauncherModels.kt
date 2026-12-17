@@ -38,6 +38,21 @@ enum class HomeViewMode {
     ALL_APPS
 }
 
+enum class IconShape(val displayName: String, val radiusFraction: Float) {
+    CIRCLE("Circle", 0.50f),
+    SQUIRCLE("Squircle", 0.30f),
+    ROUNDED("Rounded", 0.18f),
+    SQUARE("Square", 0.04f)
+}
+
+enum class MotionStyle(val id: Int, val displayName: String, val subtitle: String) {
+    CAUSTIC_SILK(0, "Caustic Silk", "Liquid caustics & velocity meridian"),
+    AURORA_RIBBONS(1, "Aurora Ribbons", "Flowing polar curtains & spectral shimmer"),
+    NEBULA_VORTEX(2, "Nebula Vortex", "Swirling logarithmic spiral & orbital halo"),
+    PRISM_LATTICE(3, "Prism Lattice", "Optical perspective grid & scan pulses"),
+    HARMONIC_RIPPLES(4, "Harmonic Ripples", "Acoustic multi-source wave interference")
+}
+
 data class MotionTelemetry(
     val isIdle: Boolean,
     val fps: Int,
@@ -50,6 +65,7 @@ data class MotionTelemetry(
  */
 data class ThemePalette(
     val accent: FloatArray,
+    val accentBright: FloatArray,
     val glassSurface: FloatArray,
     val glassElevated: FloatArray,
     val hairlineBorder: FloatArray,
@@ -64,8 +80,24 @@ data class ThemePalette(
             accent: FloatArray = floatArrayOf(0.89f, 0.71f, 0.46f, 1.0f)
         ): ThemePalette = ThemePalette(
             accent = accent,
-            glassSurface = floatArrayOf(0.09f, 0.09f, 0.08f, 0.78f),
-            glassElevated = floatArrayOf(0.15f, 0.14f, 0.12f, 0.92f),
+            accentBright = floatArrayOf(
+                accent[0] * 0.55f + 0.45f,
+                accent[1] * 0.55f + 0.45f,
+                accent[2] * 0.55f + 0.45f,
+                1.0f
+            ),
+            glassSurface = floatArrayOf(
+                0.085f + accent[0] * 0.03f,
+                0.085f + accent[1] * 0.03f,
+                0.075f + accent[2] * 0.03f,
+                0.78f
+            ),
+            glassElevated = floatArrayOf(
+                0.145f + accent[0] * 0.035f,
+                0.135f + accent[1] * 0.035f,
+                0.115f + accent[2] * 0.035f,
+                0.92f
+            ),
             hairlineBorder = floatArrayOf(0.95f, 0.93f, 0.89f, 0.16f),
             scrimLocked = floatArrayOf(0.04f, 0.04f, 0.03f, 0.74f),
             scrimHome = floatArrayOf(0.04f, 0.04f, 0.03f, 0.56f),
@@ -73,5 +105,17 @@ data class ThemePalette(
             textSecondary = floatArrayOf(0.73f, 0.70f, 0.65f, 0.92f),
             textMuted = floatArrayOf(0.54f, 0.52f, 0.47f, 0.78f)
         )
+
+        fun fromArgb(argb: Int): ThemePalette {
+            val accent = floatArrayOf(
+                ((argb ushr 16) and 0xFF) / 255f,
+                ((argb ushr 8) and 0xFF) / 255f,
+                (argb and 0xFF) / 255f,
+                1.0f
+            )
+            return darkGlass(accent = accent)
+        }
+
+        fun formatHex(argb: Int): String = String.format("#%06X", argb and 0xFFFFFF)
     }
 }

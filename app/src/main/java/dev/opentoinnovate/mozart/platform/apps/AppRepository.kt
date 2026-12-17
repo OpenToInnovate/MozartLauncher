@@ -8,7 +8,9 @@ import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.net.Uri
+import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
@@ -121,8 +123,20 @@ class AppRepository(
                     val drawable = info.getBadgedIcon(densityDpi)
                     val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
                     val canvas = Canvas(bmp)
-                    drawable.setBounds(0, 0, ICON_PX, ICON_PX)
-                    drawable.draw(canvas)
+                    if (drawable is AdaptiveIconDrawable) {
+                        val pad = ICON_PX / 4
+                        drawable.background?.let { bg ->
+                            bg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
+                            bg.draw(canvas)
+                        }
+                        drawable.foreground?.let { fg ->
+                            fg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
+                            fg.draw(canvas)
+                        }
+                    } else {
+                        drawable.setBounds(0, 0, ICON_PX, ICON_PX)
+                        drawable.draw(canvas)
+                    }
                     iconCache[id] = bmp
                     onIconReady(id, bmp)
                 } catch (_: Throwable) {
@@ -132,10 +146,10 @@ class AppRepository(
         }
     }
 
-    fun launch(appId: String, sourceBounds: Rect? = null): Boolean {
+    fun launch(appId: String, sourceBounds: Rect? = null, optionsBundle: Bundle? = null): Boolean {
         val target = componentMap[appId] ?: return false
         return try {
-            launcherApps?.startMainActivity(target.first, target.second, sourceBounds, null)
+            launcherApps?.startMainActivity(target.first, target.second, sourceBounds, optionsBundle)
             true
         } catch (_: Throwable) {
             false

@@ -4,6 +4,8 @@ import dev.opentoinnovate.mozart.core.state.AppEntry
 import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import dev.opentoinnovate.mozart.core.state.ClockSnapshot
 import dev.opentoinnovate.mozart.core.state.HomeViewMode
+import dev.opentoinnovate.mozart.core.state.IconShape
+import dev.opentoinnovate.mozart.core.state.MotionStyle
 import dev.opentoinnovate.mozart.core.state.MotionTelemetry
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.core.state.ThemePalette
@@ -17,8 +19,13 @@ class LayoutEngineTest {
     private class RecordingSink : LayoutEngine.RenderSink {
         val rects = ArrayList<String>()
         val rectModes = ArrayList<Float>()
+        val rectBorderWidths = ArrayList<Float>()
+        val rectBorderColors = ArrayList<FloatArray>()
         val icons = ArrayList<String>()
+        val iconSizes = ArrayList<Float>()
+        val iconRadii = ArrayList<Float>()
         val texts = ArrayList<String>()
+        val textColors = ArrayList<FloatArray>()
         var overlayStarted = false
         var overlayTexts = ArrayList<String>()
 
@@ -42,6 +49,8 @@ class LayoutEngineTest {
         ) {
             rects.add("rect($x,$y,$w,$h)")
             rectModes.add(mode)
+            rectBorderWidths.add(borderWidth)
+            rectBorderColors.add(borderColor.copyOf())
         }
 
         override fun drawIcon(
@@ -54,6 +63,8 @@ class LayoutEngineTest {
             alpha: Float
         ) {
             icons.add(appId)
+            iconSizes.add(w)
+            iconRadii.add(cornerRadius)
         }
 
         override fun drawText(
@@ -65,9 +76,11 @@ class LayoutEngineTest {
             alphaScale: Float,
             bold: Boolean,
             maxWidthPx: Float,
-            alignCenterX: Float?
+            alignCenterX: Float?,
+            scale: Float
         ) {
             texts.add(text)
+            textColors.add(color.copyOf())
             if (overlayStarted) overlayTexts.add(text)
         }
     }
@@ -149,18 +162,19 @@ class LayoutEngineTest {
         assertFalse(sink.texts.any { it.contains("FPS") })
 
         // Tapping the star button on row 0 returns AppFavoriteToggle
-        val starX = metrics.width - metrics.dp(66f) - metrics.dp(10f)
+        val starX = metrics.width - metrics.dp(70f) - metrics.dp(10f)
         val row0Y = metrics.topInset + metrics.dp(64f + 28f)
         val hit = engine.hitTest(input, starX, row0Y)
         assertTrue(hit is LayoutEngine.HitTarget.AppFavoriteToggle)
     }
 
     @Test
-    fun favoritesHomeIsFramelessAndUsesSpecularGlassForNotifications() {
+    fun favoritesHomeAndNotificationsAreBorderlessAndZoomWithScroll() {
         val apps = sampleApps(6)
         val favs = listOf(apps[0], apps[1])
         val notifs = listOf(
-            NotificationItem("k1", apps[0].packageName, apps[0].label, "Alice", "On my way!", 9_000L, true, false)
+            NotificationItem("k1", apps[0].packageName, apps[0].label, "Alice", "On my way!", 9_000L, true, false),
+            NotificationItem("k2", apps[4].packageName, apps[4].label, "Build", "Passed!", 9_500L, true, false)
         )
         val sink = RecordingSink()
         val input = baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = favs, notifications = notifs)
@@ -170,14 +184,52 @@ class LayoutEngineTest {
         assertEquals(listOf(apps[0].id, apps[1].id), sink.icons)
         assertTrue(sink.texts.any { it.contains("Alice") })
         assertTrue(sink.texts.contains("On my way!"))
-        // Frameless favorites: only lock icon (mode 2), inline notif glass (mode 1), inline bar (0), and clock accent bar (0)
-        assertTrue(sink.rectModes.contains(1f))
+        assertTrue(sink.texts.contains("NOTIFICATIONS"))
+        // Section notification ribbon uses borderless velvety mode 1 (borderWidth == 0f)
+        val mode1Idx = sink.rectModes.indexOfFirst { it == 1f }
+        assertTrue(mode1Idx >= 0)
+        assertEquals(0f, sink.rectBorderWidths[mode1Idx], 1e-4f)
         assertTrue(sink.rectModes.contains(2f))
-        assertFalse(sink.rects.any { it.contains("${metrics.width - metrics.dp(66f)}") })
+        assertFalse(sink.rects.any { it.contains("${metrics.width - metrics.dp(70f)}") })
 
         val inlineY = metrics.topInset + metrics.dp(104f + LayoutEngine.ROW_HEIGHT_DP + 18f)
         val hit = engine.hitTest(input, 400f, inlineY)
         assertTrue(hit is LayoutEngine.HitTarget.InlineNotification)
+
+        // Notification focal zoom scales stronger than idle
+        assertEquals(1.0f, LayoutEngine.notifFocusScale(600f, 600f, 1500f, 0f), 1e-4f)
+        val zoomedNotif = LayoutEngine.notifFocusScale(600f, 600f, 1500f, 1f)
+        assertTrue("Notification focus zoom should exceed 1.10 ($zoomedNotif)", zoomedNotif > 1.10f && zoomedNotif <= 1.16f)
+    }
+
+    @Test
+    fun iconShapeDefaultsToCircleAndRespectsSquarePreference() {
+        val apps = sampleApps(4)
+        val circleSink = RecordingSink()
+        engine.emitScene(baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = apps.take(2)), circleSink)
+        assertEquals(circleSink.iconSizes[0] * 0.50f, circleSink.iconRadii[0], 1e-3f)
+
+        val squareSink = RecordingSink()
+        engine.emitScene(
+            baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = apps.take(2)).copy(iconShape = IconShape.SQUARE),
+            squareSink
+        )
+        assertEquals(squareSink.iconSizes[0] * IconShape.SQUARE.radiusFraction, squareSink.iconRadii[0], 1e-3f)
+    }
+
+    @Test
+    fun launchAnimationReturnsIconBoundsAndPopsLaunchedIcon() {
+        val apps = sampleApps(4)
+        val favs = apps.take(2)
+        val input = baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = favs)
+        val hit = engine.hitTest(input, metrics.dp(50f), metrics.topInset + metrics.dp(104f + 28f))
+        assertTrue(hit is LayoutEngine.HitTarget.AppRow)
+        val rowHit = hit as LayoutEngine.HitTarget.AppRow
+        assertTrue(rowHit.iconCenterX > 0f && rowHit.iconCenterY > 0f && rowHit.iconSizePx > 0f)
+
+        val launchSink = RecordingSink()
+        engine.emitScene(input.copy(launchAppId = favs[0].id, launchProgress = 0.8f), launchSink)
+        assertTrue("Launched icon should burst larger than 40dp", launchSink.iconSizes[0] > metrics.dp(50f))
     }
 
     @Test
@@ -286,5 +338,41 @@ class LayoutEngineTest {
         val offFocusScale = LayoutEngine.favoriteRowScale(1400f, 600f, 1500f, 1f)
         assertTrue("Focused row should gently zoom in ($focusedScale)", focusedScale > 1.0f && focusedScale <= 1.12f)
         assertTrue("Distant row should gently recede ($offFocusScale)", offFocusScale < 1.0f && offFocusScale >= 0.95f)
+    }
+
+    @Test
+    fun customAccentThemePropagatesToWaveAndLaunchHalo() {
+        val cyanArgb = 0xFF00E5FF.toInt()
+        val cyanPalette = ThemePalette.fromArgb(cyanArgb)
+        val apps = sampleApps(6)
+        val favs = listOf(apps[0], apps[1])
+
+        val waveSink = RecordingSink()
+        val waveInput = baseInput(mode = HomeViewMode.ALL_APPS, apps = apps, favorites = favs).copy(
+            palette = cyanPalette,
+            waveSymbol = 'A',
+            waveFingerY = metrics.height * 0.35f,
+            waveProgress = 1f,
+            launchAppId = apps[0].id,
+            launchProgress = 0.4f
+        )
+        engine.emitScene(waveInput, waveSink)
+
+        val aIdx = waveSink.texts.indexOf("A")
+        assertTrue(aIdx >= 0)
+        val aColor = waveSink.textColors[aIdx]
+        assertTrue("Expected cyan-tinted accent (blue > 0.9f, red < 0.6f), got r=${aColor[0]}, b=${aColor[2]}", aColor[2] > 0.9f && aColor[0] < 0.6f)
+
+        assertTrue(
+            "Launch halo border should adopt custom cyan accentBright",
+            waveSink.rectBorderColors.any { it[2] > 0.9f && it[0] < 0.6f }
+        )
+    }
+
+    @Test
+    fun motionStylesHaveUniqueIdsAndFivePresets() {
+        val styles = MotionStyle.entries
+        assertEquals(5, styles.size)
+        assertEquals(setOf(0, 1, 2, 3, 4), styles.mapTo(HashSet()) { it.id })
     }
 }

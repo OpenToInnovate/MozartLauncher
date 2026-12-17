@@ -6,17 +6,22 @@ import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.Rect
+import android.graphics.drawable.GradientDrawable
 import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
 import android.view.Display
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.SeekBar
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
@@ -26,7 +31,10 @@ import dev.opentoinnovate.mozart.core.state.AppEntry
 import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import dev.opentoinnovate.mozart.core.state.FavoritesStore
 import dev.opentoinnovate.mozart.core.state.HomeViewMode
+import dev.opentoinnovate.mozart.core.state.IconShape
+import dev.opentoinnovate.mozart.core.state.MotionStyle
 import dev.opentoinnovate.mozart.core.state.NotificationItem
+import dev.opentoinnovate.mozart.core.state.ThemePalette
 import dev.opentoinnovate.mozart.platform.apps.AppRepository
 import dev.opentoinnovate.mozart.platform.apps.FavoritesPreferences
 import dev.opentoinnovate.mozart.platform.lock.LockScreenController
@@ -64,6 +72,9 @@ class MainActivity : Activity() {
             it.loadInto(favStore)
             favoritesPrefs = it
         }
+        val savedIconShape = favPrefs.loadIconShape()
+        val savedMotionStyle = favPrefs.loadMotionStyle()
+        val savedAccentArgb = favPrefs.loadAccentColor()
 
         NotificationStore.shared.setSelfPackage(packageName)
 
@@ -72,12 +83,27 @@ class MainActivity : Activity() {
 
         val createdScene = MozartGpuScene(
             initialUnlockProgress = if (startLocked) 0f else 1f,
+            initialIconShape = savedIconShape,
+            initialMotionStyle = savedMotionStyle,
             favoritesStore = favStore,
             onFavoritesChanged = { store ->
                 favPrefs.save(store)
             },
             onNotificationDismissReady = { key ->
                 NotificationStore.shared.dismiss(key)
+            },
+            onLaunchAppReady = { appId, cx, cy, size ->
+                runOnUiThread {
+                    val sv = surfaceView
+                    val half = (size * 0.5f).toInt().coerceAtLeast(16)
+                    val left = (cx - half).toInt().coerceAtLeast(0)
+                    val top = (cy - half).toInt().coerceAtLeast(0)
+                    val sourceBounds = Rect(left, top, left + half * 2, top + half * 2)
+                    val opts = sv?.let {
+                        ActivityOptions.makeScaleUpAnimation(it, left, top, half * 2, half * 2).toBundle()
+                    }
+                    appRepository?.launch(appId, sourceBounds, opts)
+                }
             }
         ).also { scene = it }
 
@@ -113,8 +139,16 @@ class MainActivity : Activity() {
             scene = createdScene,
             renderer = createdRenderer,
             callbacks = object : MozartSurfaceView.Callbacks {
-                override fun onLaunchApp(app: AppEntry) {
-                    appRepository?.launch(app.id)
+                override fun onLaunchApp(
+                    app: AppEntry,
+                    iconCenterX: Float,
+                    iconCenterY: Float,
+                    iconSizePx: Float
+                ) {
+                    createdRenderer.postToRenderThread {
+                        createdScene.triggerAppLaunch(app.id, iconCenterX, iconCenterY, iconSizePx)
+                    }
+                    createdRenderer.requestFrame()
                 }
 
                 override fun onLaunchShortcut(shortcut: AppShortcutItem) {
@@ -207,7 +241,7 @@ class MainActivity : Activity() {
         setupInsetsListener(root)
         registerPredictiveBack()
 
-        val palette = DynamicThemeProvider.buildPalette(this)
+        val palette = DynamicThemeProvider.buildPalette(this, savedAccentArgb)
         val initialClock = createdLockController.currentClockSnapshot()
         lastMinuteKey = initialClock.minuteKey
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
@@ -241,7 +275,7 @@ class MainActivity : Activity() {
         val s = scene ?: return
         val lc = lockController ?: return
 
-        val palette = DynamicThemeProvider.buildPalette(this)
+        val palette = DynamicThemeProvider.buildPalette(this, favoritesPrefs?.loadAccentColor())
         val clock = lc.currentClockSnapshot()
         lastMinuteKey = clock.minuteKey
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
@@ -249,6 +283,7 @@ class MainActivity : Activity() {
 
         r.setTargetRefreshRate(detectMaxRefreshRate())
         r.postToRenderThread {
+            s.resetLaunchAnimation()
             s.updatePalette(palette)
             s.updateClock(clock)
             s.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
@@ -291,7 +326,14 @@ class MainActivity : Activity() {
 
     private fun showSettingsDialog() {
         activeSettingsDialog?.dismiss()
+        val currentShape = scene?.currentIconShape() ?: favoritesPrefs?.loadIconShape() ?: IconShape.CIRCLE
+        val currentMotion = scene?.currentMotionStyle() ?: favoritesPrefs?.loadMotionStyle() ?: MotionStyle.CAUSTIC_SILK
+        val savedAccent = favoritesPrefs?.loadAccentColor()
+        val accentSummary = savedAccent?.let { ThemePalette.formatHex(it) } ?: "Default Brass"
         val items = arrayOf(
+            "Theme Color: $accentSummary",
+            "Motion VFX: ${currentMotion.displayName}",
+            "Icon Shape: ${currentShape.displayName}",
             "Default Home Launcher",
             "Notification Access",
             "App Info (Restricted Settings)",
@@ -302,10 +344,13 @@ class MainActivity : Activity() {
             .setTitle("Mozart Launcher Settings")
             .setItems(items) { _, which ->
                 when (which) {
-                    0 -> appRepository?.openHomeSettings()
-                    1 -> MozartNotificationListener.openNotificationAccessSettings(this)
-                    2 -> appRepository?.openAppInfo(packageName)
-                    3 -> {
+                    0 -> showColorWheelDialog()
+                    1 -> showMotionStyleDialog()
+                    2 -> showIconShapeDialog()
+                    3 -> appRepository?.openHomeSettings()
+                    4 -> MozartNotificationListener.openNotificationAccessSettings(this)
+                    5 -> appRepository?.openAppInfo(packageName)
+                    6 -> {
                         try {
                             val intent = Intent(
                                 Intent.ACTION_VIEW,
@@ -316,13 +361,233 @@ class MainActivity : Activity() {
                             // No browser available
                         }
                     }
-                    4 -> {
+                    7 -> {
                         renderer?.postToRenderThread { scene?.toggleDiagnostics() }
                         renderer?.requestFrame()
                     }
                 }
             }
             .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (activeSettingsDialog === dialog) {
+                activeSettingsDialog = null
+            }
+        }
+        dialog.show()
+        activeSettingsDialog = dialog
+    }
+
+    private fun showColorWheelDialog() {
+        activeSettingsDialog?.dismiss()
+        val density = resources.displayMetrics.density
+        fun dp(v: Float): Int = (v * density + 0.5f).toInt()
+
+        val originalAccent = favoritesPrefs?.loadAccentColor()
+        val defaultBrassArgb = Color.rgb(227, 181, 117)
+        var selectedArgb = originalAccent ?: defaultBrassArgb
+        var committed = false
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(20f), dp(14f), dp(20f), dp(8f))
+        }
+
+        val headerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(10f))
+        }
+        val previewSwatchBg = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setColor(selectedArgb)
+            setStroke(dp(1.5f), Color.argb(180, 255, 255, 255))
+        }
+        val previewSwatch = View(this).apply {
+            background = previewSwatchBg
+        }
+        val hexLabel = TextView(this).apply {
+            text = ThemePalette.formatHex(selectedArgb)
+            textSize = 15f
+            setTextColor(Color.WHITE)
+            setPadding(dp(12f), 0, 0, 0)
+        }
+        headerRow.addView(previewSwatch, LinearLayout.LayoutParams(dp(26f), dp(26f)))
+        headerRow.addView(hexLabel)
+        container.addView(headerRow)
+
+        val wheel = ColorWheelView(this).apply {
+            setColor(selectedArgb)
+        }
+        container.addView(wheel, LinearLayout.LayoutParams(dp(220f), dp(220f)))
+
+        val brightLabel = TextView(this).apply {
+            text = "Brightness"
+            textSize = 12f
+            setTextColor(Color.argb(190, 255, 255, 255))
+            gravity = Gravity.START
+            setPadding(dp(4f), dp(8f), dp(4f), dp(2f))
+        }
+        container.addView(
+            brightLabel,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        val initialProgress = ((wheel.getCurrentValue() - 0.35f) / 0.65f * 100f).toInt().coerceIn(0, 100)
+        val brightnessBar = SeekBar(this).apply {
+            max = 100
+            progress = initialProgress
+        }
+        container.addView(
+            brightnessBar,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        )
+
+        fun applyLiveColor(argb: Int) {
+            selectedArgb = argb or 0xFF000000.toInt()
+            previewSwatchBg.setColor(selectedArgb)
+            hexLabel.text = ThemePalette.formatHex(selectedArgb)
+            val livePalette = ThemePalette.fromArgb(selectedArgb)
+            renderer?.postToRenderThread { scene?.updatePalette(livePalette) }
+            renderer?.requestFrame()
+        }
+
+        wheel.onColorChanged = { argb ->
+            applyLiveColor(argb)
+        }
+
+        brightnessBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val v = 0.35f + (progress / 100f) * 0.65f
+                    wheel.setValue(v)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+            override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+        })
+
+        val swatchColors = intArrayOf(
+            0xFFE2B475.toInt(), // Burnished Brass
+            0xFF38E8FF.toInt(), // Electric Cyan
+            0xFF34E59B.toInt(), // Emerald Pulse
+            0xFFB278FF.toInt(), // Ultraviolet
+            0xFFFF5277.toInt(), // Crimson Rose
+            0xFFFF9248.toInt()  // Solar Amber
+        )
+        val swatchRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12f), 0, dp(4f))
+        }
+        for (swatchColor in swatchColors) {
+            val dotBg = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(swatchColor)
+                setStroke(dp(1f), Color.argb(140, 255, 255, 255))
+            }
+            val dot = View(this).apply {
+                background = dotBg
+                setOnClickListener {
+                    wheel.setColor(swatchColor)
+                    val p = ((wheel.getCurrentValue() - 0.35f) / 0.65f * 100f).toInt().coerceIn(0, 100)
+                    brightnessBar.progress = p
+                    applyLiveColor(swatchColor)
+                }
+            }
+            val lp = LinearLayout.LayoutParams(dp(28f), dp(28f)).apply {
+                setMargins(dp(6f), 0, dp(6f), 0)
+            }
+            swatchRow.addView(dot, lp)
+        }
+        container.addView(swatchRow)
+
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Theme Color")
+            .setView(container)
+            .setPositiveButton("Apply") { _, _ ->
+                committed = true
+                favoritesPrefs?.saveAccentColor(selectedArgb)
+                val palette = DynamicThemeProvider.buildPalette(this, selectedArgb)
+                renderer?.postToRenderThread { scene?.updatePalette(palette) }
+                renderer?.requestFrame()
+            }
+            .setNeutralButton("Default") { _, _ ->
+                committed = true
+                favoritesPrefs?.saveAccentColor(null)
+                val palette = DynamicThemeProvider.buildPalette(this, null)
+                renderer?.postToRenderThread { scene?.updatePalette(palette) }
+                renderer?.requestFrame()
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (!committed) {
+                val reverted = DynamicThemeProvider.buildPalette(this, originalAccent)
+                renderer?.postToRenderThread { scene?.updatePalette(reverted) }
+                renderer?.requestFrame()
+            }
+            if (activeSettingsDialog === dialog) {
+                activeSettingsDialog = null
+            }
+        }
+        dialog.show()
+        activeSettingsDialog = dialog
+    }
+
+    private fun showMotionStyleDialog() {
+        activeSettingsDialog?.dismiss()
+        val styles = MotionStyle.entries
+        val current = scene?.currentMotionStyle() ?: favoritesPrefs?.loadMotionStyle() ?: MotionStyle.CAUSTIC_SILK
+        val currentIndex = styles.indexOf(current).coerceAtLeast(0)
+        val labels = Array(styles.size) { i -> "${styles[i].displayName} — ${styles[i].subtitle}" }
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("OpenGL Motion VFX")
+            .setSingleChoiceItems(labels, currentIndex) { dlg, which ->
+                val chosen = styles[which]
+                favoritesPrefs?.saveMotionStyle(chosen)
+                renderer?.postToRenderThread {
+                    scene?.setMotionStyle(chosen)
+                    scene?.triggerMotionPreviewPulse()
+                }
+                renderer?.requestFrame()
+                dlg.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (activeSettingsDialog === dialog) {
+                activeSettingsDialog = null
+            }
+        }
+        dialog.show()
+        activeSettingsDialog = dialog
+    }
+
+    private fun showIconShapeDialog() {
+        activeSettingsDialog?.dismiss()
+        val shapes = IconShape.entries
+        val current = scene?.currentIconShape() ?: favoritesPrefs?.loadIconShape() ?: IconShape.CIRCLE
+        val currentIndex = shapes.indexOf(current).coerceAtLeast(0)
+        val labels = Array(shapes.size) { i -> shapes[i].displayName }
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Icon Shape")
+            .setSingleChoiceItems(labels, currentIndex) { dlg, which ->
+                val chosen = shapes[which]
+                favoritesPrefs?.saveIconShape(chosen)
+                renderer?.postToRenderThread { scene?.setIconShape(chosen) }
+                renderer?.requestFrame()
+                dlg.dismiss()
+            }
+            .setNegativeButton("Cancel", null)
             .create()
         dialog.setOnDismissListener {
             if (activeSettingsDialog === dialog) {

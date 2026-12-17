@@ -32,8 +32,17 @@ uniform float uFocusY;
 uniform float uUnlock;
 uniform float uNotifHeat;
 uniform vec3 uAccent;
+uniform vec2 uLaunchOrigin;
+uniform float uLaunchProgress;
+uniform float uMotionStyle;
 
 out vec4 fragColor;
+
+vec3 hueShift(vec3 col, float angle) {
+    vec3 k = vec3(0.57735027);
+    float cosA = cos(angle);
+    return col * cosA + cross(k, col) * sin(angle) + k * dot(k, col) * (1.0 - cosA);
+}
 
 void main() {
     float aspect = uViewport.x / max(uViewport.y, 1.0);
@@ -48,39 +57,120 @@ void main() {
     float baseAlpha = mix(0.74, 0.54, unlock) + 0.09 * smoothstep(0.25, 0.88, edgeDist);
     vec3 baseRgb = vec3(0.036, 0.035, 0.032) * baseAlpha;
 
+    vec3 accentGlow = mix(uAccent, vec3(1.0), 0.34 + 0.24 * heat);
+    vec3 accentHot = mix(uAccent, vec3(1.0), 0.68);
+    vec3 accentTwin = clamp(hueShift(uAccent, 0.85), 0.0, 1.0);
+    vec3 accentTri = clamp(hueShift(uAccent, -0.75), 0.0, 1.0);
+
     // Optical focal lens band centered at uFocusY
     float dy = vUv.y - uFocusY;
     float focusBand = exp(-(dy * dy) / 0.048);
-    vec3 warmGold = mix(uAccent, vec3(0.99, 0.86, 0.62), 0.42 + 0.38 * heat);
-    vec3 glow = warmGold * focusBand * (0.045 + 0.24 * energy);
+    vec3 glow = accentGlow * focusBand * (0.045 + 0.18 * energy);
 
-    // Scroll-reactive volumetric caustic waves (strictly 0 when energy == 0)
-    float flowPhase = uScrollPhase * 9.0 + uScrollDir * 1.4;
-    float warp = 0.45 * sin(p.x * 5.2 + flowPhase * 0.55) + 0.25 * cos(p.y * 4.1 - flowPhase * 0.35);
-    float wave1 = sin(p.y * 7.5 + flowPhase + warp);
-    float wave2 = cos(p.y * 13.0 - flowPhase * 1.25 + p.x * 3.8 + warp * 1.35);
-    float caustic = pow(max(0.0, 0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4)), 3.6);
-    glow += mix(uAccent, warmGold, 0.6) * caustic * energy * (0.28 + 0.58 * focusBand);
+    // Reactive VFX layer (strictly 0.0 when scrollEnergy == 0 so idle stays matte & 0 FPS)
+    float vfxAlpha = focusBand * energy * 0.12;
+    if (energy > 0.001) {
+        int style = int(uMotionStyle + 0.5);
+        if (style == 1) {
+            // Aurora Ribbons: 3 flowing spectral curtains skewed by velocity
+            float phase = uScrollPhase * 5.2 + uScrollDir * 0.8;
+            float cur1 = 0.12 * sin(p.x * 5.8 + phase) + 0.05 * cos(p.x * 11.0 - phase * 0.7);
+            float cur2 = -0.09 + 0.10 * sin(p.x * 4.4 - phase * 1.15 + 1.3);
+            float cur3 = 0.08 + 0.09 * cos(p.x * 7.2 + phase * 0.9 - 0.8);
+            float r1 = exp(-abs(p.y - cur1) / 0.055);
+            float r2 = exp(-abs(p.y - cur2) / 0.075);
+            float r3 = exp(-abs(p.y - cur3) / 0.045);
+            float shimmer = 0.65 + 0.35 * sin(p.x * 42.0 + phase * 2.4 + p.y * 6.0);
+            vec3 aurora = uAccent * r1 * 0.62
+                + accentTwin * r2 * 0.50
+                + accentHot * r3 * 0.36;
+            glow += aurora * shimmer * energy * 0.92;
+            vfxAlpha += (r1 + r2 + r3) * energy * 0.09;
+        } else if (style == 2) {
+            // Nebula Vortex: swirling logarithmic spiral & orbital resonance ring
+            float r = length(p);
+            float theta = (r > 0.001) ? atan(p.y, p.x) : 0.0;
+            float twist = theta * 3.0 - log(r + 0.06) * 8.5 + uScrollPhase * 8.0 + uScrollDir * 1.8;
+            float arm = pow(max(0.0, 0.5 + 0.5 * sin(twist)), 2.8);
+            float fine = pow(max(0.0, 0.5 + 0.5 * cos(theta * 6.0 + log(r + 0.08) * 14.0 - uScrollPhase * 6.0)), 3.2);
+            float haloRing = exp(-pow((r - 0.24) / 0.05, 2.0));
+            float fade = exp(-r * 2.2);
+            vec3 nebula = mix(uAccent, accentTwin, smoothstep(0.05, 0.42, r)) * arm * 0.78
+                + accentHot * fine * 0.38
+                + accentGlow * haloRing * 0.58;
+            glow += nebula * fade * energy * 1.15;
+            vfxAlpha += (arm * 0.5 + haloRing) * fade * energy * 0.16;
+        } else if (style == 3) {
+            // Prism Lattice: optical barrel-distorted perspective grid & directional scan pulse
+            vec2 gp = p * (1.0 + 0.55 * dot(p, p));
+            vec2 gridUv = vec2(gp.x * 7.5 + sin(uScrollPhase * 2.0) * 0.35, gp.y * 7.5 + uScrollPhase * 4.5);
+            vec2 f = abs(fract(gridUv - 0.5) - 0.5);
+            float lineX = exp(-f.x * 16.0);
+            float lineY = exp(-f.y * 16.0);
+            float nodes = exp(-(f.x * f.x + f.y * f.y) * 54.0);
+            float scanY = sin(uScrollPhase * 6.5 + uScrollDir * 1.6) * 0.24;
+            float scanBeam = exp(-pow((p.y - scanY) / 0.04, 2.0));
+            float radialMask = exp(-length(p) * 1.45);
+            vec3 prism = mix(uAccent, accentTri, 0.35) * (lineX + lineY) * 0.34
+                + accentHot * nodes * 0.75
+                + accentGlow * scanBeam * 0.42;
+            glow += prism * radialMask * energy;
+            vfxAlpha += ((lineX + lineY) * 0.2 + nodes * 0.4) * radialMask * energy * 0.15;
+        } else if (style == 4) {
+            // Harmonic Ripples: acoustic 3-emitter wave interference around focal point
+            float phase = uScrollPhase * 11.0 + uScrollDir * 1.5;
+            float w1 = sin(length(p - vec2(-0.18, 0.0)) * 26.0 - phase);
+            float w2 = sin(length(p - vec2(0.18, -0.14)) * 26.0 - phase * 1.08);
+            float w3 = sin(length(p - vec2(0.06, 0.18)) * 26.0 - phase * 0.92);
+            float crest = pow(abs(w1 + w2 + w3) / 3.0, 2.4);
+            float centerRing = exp(-pow((length(p) - 0.19) / 0.038, 2.0));
+            float env = exp(-length(p) * 1.55);
+            vec3 rippleCol = mix(uAccent, accentTwin, smoothstep(0.2, 0.9, crest)) * crest * 0.85
+                + accentHot * centerRing * 0.55;
+            glow += rippleCol * env * energy;
+            vfxAlpha += (crest + centerRing * 0.5) * env * energy * 0.14;
+        } else {
+            // Caustic Silk (Default): volumetric caustic waves + velocity meridian + arcs
+            float flowPhase = uScrollPhase * 9.0 + uScrollDir * 1.4;
+            float warp = 0.45 * sin(p.x * 5.2 + flowPhase * 0.55) + 0.25 * cos(p.y * 4.1 - flowPhase * 0.35);
+            float wave1 = sin(p.y * 7.5 + flowPhase + warp);
+            float wave2 = cos(p.y * 13.0 - flowPhase * 1.25 + p.x * 3.8 + warp * 1.35);
+            float caustic = pow(max(0.0, 0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4)), 3.6);
+            glow += mix(uAccent, accentGlow, 0.6) * caustic * energy * (0.28 + 0.58 * focusBand);
 
-    // Left kinetic velocity meridian filament
-    float meridianDist = (vUv.x - 0.032) / 0.009;
-    float meridianX = exp(-(meridianDist * meridianDist));
-    float meridianFocus = exp(-(dy * dy) / 0.022);
-    float meridianCoreDist = (vUv.x - 0.032) / 0.003;
-    float meridianCore = exp(-(meridianCoreDist * meridianCoreDist)) * exp(-(dy * dy) / 0.008);
-    vec3 meridianTint = mix(uAccent, vec3(1.0, 0.90, 0.68), clamp(heat + energy * 0.3, 0.0, 1.0));
-    glow += meridianTint * (meridianX * meridianFocus * 0.42 + meridianCore * 0.72) * energy;
+            float meridianDist = (vUv.x - 0.032) / 0.009;
+            float meridianX = exp(-(meridianDist * meridianDist));
+            float meridianFocus = exp(-(dy * dy) / 0.022);
+            float meridianCoreDist = (vUv.x - 0.032) / 0.003;
+            float meridianCore = exp(-(meridianCoreDist * meridianCoreDist)) * exp(-(dy * dy) / 0.008);
+            vec3 meridianTint = mix(uAccent, accentHot, clamp(heat + energy * 0.3, 0.0, 1.0));
+            glow += meridianTint * (meridianX * meridianFocus * 0.42 + meridianCore * 0.72) * energy;
 
-    // Subtle parallax depth interference arcs while scrolling
-    float ringDist = length(vec2(p.x + 0.16, p.y));
-    float rings = sin(ringDist * 28.0 - uScrollPhase * 5.0);
-    float arcMask = smoothstep(0.92, 0.995, rings) * exp(-ringDist * 1.6);
-    glow += warmGold * arcMask * energy * 0.20;
+            float ringDist = length(vec2(p.x + 0.16, p.y));
+            float rings = sin(ringDist * 28.0 - uScrollPhase * 5.0);
+            float arcMask = smoothstep(0.92, 0.995, rings) * exp(-ringDist * 1.6);
+            glow += accentGlow * arcMask * energy * 0.20;
+            vfxAlpha += caustic * energy * 0.12 + meridianX * meridianFocus * energy * 0.25;
+        }
+    }
+
+    // Fast warp-ignition launch shockwave (strictly 0 when uLaunchProgress == 0)
+    float lp = clamp(uLaunchProgress, 0.0, 1.0);
+    float launchBoost = 0.0;
+    if (lp > 0.001) {
+        float ld = length(vec2((vUv.x - uLaunchOrigin.x) * aspect, vUv.y - uLaunchOrigin.y));
+        float ringR = lp * 1.18;
+        float ring = exp(-pow((ld - ringR) / 0.045, 2.0)) * (1.0 - lp * 0.72);
+        float ring2 = exp(-pow((ld - ringR * 0.65) / 0.030, 2.0)) * (1.0 - lp);
+        float flare = exp(-(ld * ld) / 0.016) * sin(lp * 3.14159);
+        launchBoost = ring * 0.85 + ring2 * 0.50 + flare * 0.95;
+        glow += accentHot * launchBoost;
+    }
 
     float outAlpha = clamp(
-        baseAlpha + focusBand * energy * 0.12 + caustic * energy * 0.12 + meridianX * meridianFocus * energy * 0.25,
+        baseAlpha + vfxAlpha + launchBoost * 0.35,
         0.0,
-        0.92
+        0.94
     );
     vec3 finalRgb = clamp(baseRgb + glow * 0.82, vec3(0.0), vec3(1.0));
     fragColor = vec4(finalRgb, outAlpha);
@@ -213,15 +303,15 @@ void main() {
     vec4 effBorderColor = vBorderColor;
 
     if (mode >= 0.5) {
-        // Mode 1: Sculpted specular glass for notifications
+        // Mode 1: Velvety borderless notification ribbon with top-left specular whisper
         float sheenY = clamp(0.5 - vLocalPos.y / max(vHalfSize.y * 2.0, 1.0), 0.0, 1.0);
-        effFillRgb *= (0.93 + 0.16 * pow(sheenY, 1.6));
+        effFillRgb *= (0.90 + 0.22 * pow(sheenY, 1.45));
         vec2 grad = vec2(dFdx(d), dFdy(d));
         float gLen = length(grad);
         vec2 nrm = (gLen > 0.0001) ? (grad / gLen) : vec2(0.0, -1.0);
-        rimLight = pow(max(dot(nrm, normalize(vec2(-0.55, -0.83))), 0.0), 2.5);
-        float innerRim = smoothstep(-4.5, 0.0, d) * rimLight * 0.16;
-        effFillRgb = clamp(effFillRgb + vec3(innerRim), 0.0, 1.0);
+        rimLight = pow(max(dot(nrm, normalize(vec2(-0.55, -0.83))), 0.0), 2.2);
+        float innerRim = smoothstep(-3.0, 0.0, d) * rimLight * 0.24;
+        effFillRgb = clamp(effFillRgb + vBorderColor.rgb * innerRim, 0.0, 1.0);
         effBorderColor.rgb = clamp(effBorderColor.rgb * (0.85 + 0.65 * rimLight), 0.0, 1.0);
         effBorderColor.a = clamp(effBorderColor.a * (0.78 + 0.22 * rimLight), 0.0, 1.0);
     }

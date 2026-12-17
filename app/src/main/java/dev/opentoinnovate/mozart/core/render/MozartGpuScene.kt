@@ -7,6 +7,8 @@ import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import dev.opentoinnovate.mozart.core.state.ClockSnapshot
 import dev.opentoinnovate.mozart.core.state.FavoritesStore
 import dev.opentoinnovate.mozart.core.state.HomeViewMode
+import dev.opentoinnovate.mozart.core.state.IconShape
+import dev.opentoinnovate.mozart.core.state.MotionStyle
 import dev.opentoinnovate.mozart.core.state.MotionTelemetry
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.core.state.ThemePalette
@@ -20,9 +22,12 @@ import kotlin.math.max
  */
 class MozartGpuScene(
     initialUnlockProgress: Float = 1f,
+    initialIconShape: IconShape = IconShape.CIRCLE,
+    initialMotionStyle: MotionStyle = MotionStyle.CAUSTIC_SILK,
     private val favoritesStore: FavoritesStore,
     private val onFavoritesChanged: (FavoritesStore) -> Unit,
-    private val onNotificationDismissReady: (String) -> Unit
+    private val onNotificationDismissReady: (String) -> Unit,
+    private val onLaunchAppReady: (appId: String, iconCenterX: Float, iconCenterY: Float, iconSizePx: Float) -> Unit = { _, _, _, _ -> }
 ) : EglSurfaceRenderer.SceneCallbacks {
 
     private val layout = LayoutEngine()
@@ -118,6 +123,17 @@ class MozartGpuScene(
     private var popupApp: AppEntry? = null
     private var popupShortcuts: List<AppShortcutItem> = emptyList()
     private var showDiagnostics = false
+    private var iconShape: IconShape = initialIconShape
+    private var motionStyle: MotionStyle = initialMotionStyle
+    private var previewPhaseBoost = 0f
+    private var previewPhaseAccum = 0f
+    private var launchAppId: String? = null
+    private var launchOriginX = 0f
+    private var launchOriginY = 0f
+    private var launchIconSize = 0f
+    private var launchElapsedSec = 0f
+    private var launchProgress = 0f
+    private var launchFired = false
 
     @Volatile
     var latestHitTestInput: LayoutEngine.SceneInput? = null
@@ -188,6 +204,52 @@ class MozartGpuScene(
     fun toggleDiagnostics(): Boolean {
         showDiagnostics = !showDiagnostics
         return showDiagnostics
+    }
+
+    fun setIconShape(shape: IconShape) {
+        if (iconShape != shape) {
+            iconShape = shape
+            publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+        }
+    }
+
+    fun currentIconShape(): IconShape = iconShape
+
+    fun setMotionStyle(style: MotionStyle) {
+        motionStyle = style
+    }
+
+    fun currentMotionStyle(): MotionStyle = motionStyle
+
+    fun triggerMotionPreviewPulse() {
+        scrollEnergySpring.snapTo(0.85f)
+        scrollEnergySpring.animateTo(0f)
+        scrollDirSpring.snapTo(0.75f)
+        scrollDirSpring.animateTo(0f)
+        focusYNormSpring.animateTo(0.42f)
+        previewPhaseBoost = 0.65f
+    }
+
+    fun triggerAppLaunch(appId: String, originX: Float, originY: Float, iconSizePx: Float) {
+        launchAppId = appId
+        launchOriginX = originX
+        launchOriginY = originY
+        launchIconSize = iconSizePx
+        launchElapsedSec = 0.001f
+        launchProgress = 0.01f
+        launchFired = false
+        pressedAppId = null
+        pressSpring.snapTo(0f)
+    }
+
+    fun resetLaunchAnimation() {
+        if (launchAppId != null || launchProgress != 0f) {
+            launchAppId = null
+            launchElapsedSec = 0f
+            launchProgress = 0f
+            launchFired = false
+            publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+        }
     }
 
     fun setLockedImmediate(locked: Boolean) {
@@ -446,7 +508,36 @@ class MozartGpuScene(
             moving = true
         }
 
-        val scrollPhase = scrollOffsetPx / max(metrics.height, 600f)
+        val activeLaunchId = launchAppId
+        if (activeLaunchId != null) {
+            launchElapsedSec += dtSeconds
+            val rawT = (launchElapsedSec / LAUNCH_DURATION_SEC).coerceIn(0f, 1f)
+            launchProgress = 1f - (1f - rawT) * (1f - rawT)
+            if (!launchFired && launchElapsedSec >= LAUNCH_DISPATCH_SEC) {
+                launchFired = true
+                onLaunchAppReady(activeLaunchId, launchOriginX, launchOriginY, launchIconSize)
+            }
+            if (launchElapsedSec >= LAUNCH_TIMEOUT_SEC) {
+                launchAppId = null
+                launchElapsedSec = 0f
+                launchProgress = 0f
+                launchFired = false
+            } else {
+                moving = true
+            }
+        }
+
+        if (previewPhaseBoost > 0.004f) {
+            previewPhaseAccum += previewPhaseBoost * dtSeconds * 2.2f
+            previewPhaseBoost *= exp(-2.8f * dtSeconds)
+            moving = true
+        } else {
+            previewPhaseBoost = 0f
+        }
+
+        val scrollPhase = scrollOffsetPx / max(metrics.height, 600f) + previewPhaseAccum
+        val normLaunchX = if (metrics.width > 0f) (launchOriginX / metrics.width).coerceIn(0f, 1f) else 0.5f
+        val normLaunchY = if (metrics.height > 0f) (launchOriginY / metrics.height).coerceIn(0f, 1f) else 0.5f
         batch.setKineticField(
             scrollPhase = scrollPhase,
             scrollEnergy = scrollEnergySpring.value,
@@ -454,7 +545,11 @@ class MozartGpuScene(
             focusY = focusYNormSpring.value,
             unlock = unlockSpring.value,
             notifHeat = notifHeatSpring.value,
-            accent = palette.accent
+            accent = palette.accent,
+            launchOriginX = normLaunchX,
+            launchOriginY = normLaunchY,
+            launchProgress = launchProgress,
+            motionStyle = motionStyle.id.toFloat()
         )
 
         val input = buildSceneInput(telemetry)
@@ -542,19 +637,23 @@ class MozartGpuScene(
                 alphaScale: Float,
                 bold: Boolean,
                 maxWidthPx: Float,
-                alignCenterX: Float?
+                alignCenterX: Float?,
+                scale: Float
             ) {
                 val region = atlas.getOrCreateText(text, sizePx, bold, maxWidthPx) ?: return
+                val s = scale.coerceIn(0.4f, 3f)
+                val w = region.drawWidth * s
+                val h = region.drawHeight * s
                 val drawX = if (alignCenterX != null) {
-                    alignCenterX - region.drawWidth * 0.5f
+                    alignCenterX - w * 0.5f
                 } else {
                     x
                 }
                 batch.pushTextQuad(
                     x = drawX,
                     y = y,
-                    w = region.drawWidth,
-                    h = region.drawHeight,
+                    w = w,
+                    h = h,
                     u0 = region.region.u0,
                     v0 = region.region.v0,
                     u1 = region.region.u1,
@@ -671,7 +770,16 @@ class MozartGpuScene(
             notifSwipeOffsetForKey = { key -> notifSwipeSprings[key]?.value ?: 0f },
             scrollEnergy = scrollEnergySpring.value,
             scrollDir = scrollDirSpring.value,
-            focusYNorm = focusYNormSpring.value
+            focusYNorm = focusYNormSpring.value,
+            iconShape = iconShape,
+            launchAppId = launchAppId,
+            launchProgress = launchProgress
         )
+    }
+
+    companion object {
+        private const val LAUNCH_DURATION_SEC = 0.155f
+        private const val LAUNCH_DISPATCH_SEC = 0.115f
+        private const val LAUNCH_TIMEOUT_SEC = 0.38f
     }
 }

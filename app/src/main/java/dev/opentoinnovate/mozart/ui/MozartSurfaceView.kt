@@ -27,7 +27,7 @@ class MozartSurfaceView(
 ) : SurfaceView(context), SurfaceHolder.Callback {
 
     interface Callbacks {
-        fun onLaunchApp(app: AppEntry)
+        fun onLaunchApp(app: AppEntry, iconCenterX: Float, iconCenterY: Float, iconSizePx: Float)
         fun onLaunchShortcut(shortcut: AppShortcutItem)
         fun onOpenAppPopup(app: AppEntry)
         fun onOpenAppInfo(app: AppEntry)
@@ -286,7 +286,15 @@ class MozartSurfaceView(
 
     private fun handleTap(snapshot: LayoutEngine.SceneInput, target: LayoutEngine.HitTarget) {
         when (target) {
-            is LayoutEngine.HitTarget.AppRow -> callbacks.onLaunchApp(target.app)
+            is LayoutEngine.HitTarget.AppRow -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                callbacks.onLaunchApp(
+                    target.app,
+                    target.iconCenterX,
+                    target.iconCenterY,
+                    target.iconSizePx
+                )
+            }
             is LayoutEngine.HitTarget.AppFavoriteToggle -> {
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 renderer.postToRenderThread { scene.toggleFavorite(target.app) }
