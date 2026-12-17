@@ -2,7 +2,7 @@
 
 A minimalistic, GPU-first Android application launcher built around a custom **OpenGL ES 3.0 + EGL14** renderer, combining **Niagara-style one-handed ergonomics** with strict **0 FPS idle / up to 120 FPS active** motion.
 
-**[Promo Page & Screenshots](https://opentoinnovate.github.io/MozartLauncher/)** · **[1-Click Download APK](https://opentoinnovate.github.io/MozartLauncher/MozartHome-latest.apk)** · **[Milestones](docs/MILESTONES.md)** *(auto-built by CI on every push to `main`)*
+**[Promo Page & Screenshots](https://opentoinnovate.github.io/MozartLauncher/)** · **[1-Click Download APK](https://opentoinnovate.github.io/MozartLauncher/MozartLauncher-latest.apk)** · **[Milestones](docs/MILESTONES.md)** *(auto-built by CI on every push to `main`)*
 
 ## Screenshots
 

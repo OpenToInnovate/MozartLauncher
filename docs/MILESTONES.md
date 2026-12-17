@@ -1,4 +1,4 @@
-# Mozart Home — Engineering Milestones
+# Mozart Launcher — Engineering Milestones
 
 ## Milestone 1: Verified Clean Sideload (`v0.2.0-b16` / `3ead9dc`)
 

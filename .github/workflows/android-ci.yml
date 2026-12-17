@@ -86,7 +86,7 @@ jobs:
           touch _site/.nojekyll
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
           VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))
-          VERSIONED_APK="MozartHome-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
+          VERSIONED_APK="MozartLauncher-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
           cp "$APK_PATH" "_site/${VERSIONED_APK}"
           cp "$APK_PATH" "_site/MozartHome-latest.apk"
           cp "$APK_PATH" "_site/MozartLauncher-latest.apk"
@@ -122,7 +122,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v0.2.0-b${GITHUB_RUN_NUMBER}"
-          VERSIONED_APK="MozartHome-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
+          VERSIONED_APK="MozartLauncher-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
           APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
@@ -130,7 +130,7 @@ jobs:
             "_site/SHA256SUMS.txt" \
             --latest \
             --target "$GITHUB_SHA" \
-            --title "Mozart Home ${TAG}" \
+            --title "Mozart Launcher ${TAG}" \
             --notes "Signed release build **${TAG}** (\`package=dev.opentoinnovate.mozarthome\`, \`versionCode=$((200 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
 
           - **SHA-256:** \`${APK_SHA256}\`

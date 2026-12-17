@@ -299,7 +299,7 @@ class MainActivity : Activity() {
             "Toggle FPS Telemetry HUD"
         )
         val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Mozart Home Settings")
+            .setTitle("Mozart Launcher Settings")
             .setItems(items) { _, which ->
                 when (which) {
                     0 -> appRepository?.openHomeSettings()
