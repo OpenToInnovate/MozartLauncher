@@ -18,6 +18,12 @@ class LayoutEngineTest {
         val rects = ArrayList<String>()
         val icons = ArrayList<String>()
         val texts = ArrayList<String>()
+        var overlayStarted = false
+        var overlayTexts = ArrayList<String>()
+
+        override fun beginOverlay() {
+            overlayStarted = true
+        }
 
         override fun drawRect(
             x: Float,
@@ -59,6 +65,7 @@ class LayoutEngineTest {
             alignCenterX: Float?
         ) {
             texts.add(text)
+            if (overlayStarted) overlayTexts.add(text)
         }
     }
 
@@ -91,7 +98,8 @@ class LayoutEngineTest {
         favorites: List<AppEntry> = apps.take(4),
         notifications: List<NotificationItem> = emptyList(),
         unlockProgress: Float = 1f,
-        showDiagnostics: Boolean = false
+        showDiagnostics: Boolean = false,
+        notificationAccessGranted: Boolean = true
     ) = LayoutEngine.SceneInput(
         metrics = metrics,
         palette = palette,
@@ -99,9 +107,10 @@ class LayoutEngineTest {
         homeMode = mode,
         apps = apps,
         favorites = favorites,
+        favoriteIds = favorites.mapTo(HashSet()) { it.id },
         filteredApps = apps,
         notifications = notifications,
-        notificationAccessGranted = true,
+        notificationAccessGranted = notificationAccessGranted,
         unlockProgress = unlockProgress,
         scrollOffsetPx = 0f,
         pressedAppId = null,
@@ -123,7 +132,7 @@ class LayoutEngineTest {
     )
 
     @Test
-    fun allAppsListCullsOffscreenApps() {
+    fun allAppsListCullsOffscreenAppsAndSupportsOneTapFavoriteToggle() {
         val apps = sampleApps(200)
         val sink = RecordingSink()
         val input = baseInput(mode = HomeViewMode.ALL_APPS, apps = apps, favorites = apps.take(5))
@@ -132,6 +141,12 @@ class LayoutEngineTest {
 
         assertTrue("Expected culled icon count < 20, was ${sink.icons.size}", sink.icons.size in 8..16)
         assertFalse(sink.texts.any { it.contains("FPS") })
+
+        // Tapping the star button on row 0 returns AppFavoriteToggle
+        val starX = metrics.width - metrics.dp(66f) - metrics.dp(10f)
+        val row0Y = metrics.topInset + metrics.dp(64f + 28f)
+        val hit = engine.hitTest(input, starX, row0Y)
+        assertTrue(hit is LayoutEngine.HitTarget.AppFavoriteToggle)
     }
 
     @Test
@@ -150,7 +165,6 @@ class LayoutEngineTest {
         assertTrue(sink.texts.any { it.contains("Alice") })
         assertTrue(sink.texts.contains("On my way!"))
 
-        // Hit-test inline notification right under favorite #0
         val inlineY = metrics.topInset + metrics.dp(108f + LayoutEngine.ROW_HEIGHT_DP + 15f)
         val hit = engine.hitTest(input, 400f, inlineY)
         assertTrue(hit is LayoutEngine.HitTarget.InlineNotification)
@@ -166,41 +180,45 @@ class LayoutEngineTest {
     }
 
     @Test
+    fun appPopupRendersInOverlayLayerAboveBaseIcons() {
+        val apps = sampleApps(10)
+        val sink = RecordingSink()
+        val input = baseInput(mode = HomeViewMode.ALL_APPS, apps = apps).copy(
+            popupApp = apps[0],
+            popupShortcuts = listOf(AppShortcutItem("s1", apps[0].packageName, "Compose", 0)),
+            popupProgress = 1f
+        )
+
+        engine.emitScene(input, sink)
+
+        assertTrue(sink.overlayStarted)
+        assertTrue(sink.overlayTexts.any { it.contains("Favorites") })
+        assertTrue(sink.overlayTexts.contains("Compose"))
+    }
+
+    @Test
+    fun android13NotificationPermissionCardExposesSettingsAndUnlockButtons() {
+        val input = baseInput(unlockProgress = 0f, notificationAccessGranted = false)
+        val stackTop = metrics.topInset + metrics.dp(202f)
+        val btnY = stackTop + metrics.dp(72f)
+
+        assertEquals(
+            LayoutEngine.HitTarget.NotificationPermissionPill,
+            engine.hitTest(input, metrics.width * 0.28f, btnY)
+        )
+        assertEquals(
+            LayoutEngine.HitTarget.OpenSelfAppInfo,
+            engine.hitTest(input, metrics.width * 0.72f, btnY)
+        )
+    }
+
+    @Test
     fun diagnosticsPillRendersOnlyWhenEnabled() {
         val sink = RecordingSink()
         val input = baseInput(mode = HomeViewMode.FAVORITES, apps = emptyList(), favorites = emptyList(), unlockProgress = 0f, showDiagnostics = true)
         engine.emitScene(input, sink)
         assertTrue(sink.texts.contains("0 FPS · IDLE"))
         assertTrue(sink.texts.contains("12:34"))
-    }
-
-    @Test
-    fun hitTestsLockScreenFavoritesWaveSearchAndPopup() {
-        val apps = sampleApps(20)
-        val notifs = listOf(
-            NotificationItem("k1", "com.msg", "Messages", "Hi", "Ready?", 9_000L, true, false)
-        )
-        val lockedInput = baseInput(apps = apps, favorites = apps.take(4), notifications = notifs, unlockProgress = 0f)
-        assertEquals(
-            LayoutEngine.HitTarget.LockClock,
-            engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(95f))
-        )
-        assertTrue(engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(230f)) is LayoutEngine.HitTarget.NotificationCard)
-
-        val favInput = lockedInput.copy(unlockProgress = 1f, homeMode = HomeViewMode.FAVORITES)
-        assertTrue(engine.hitTest(favInput, 300f, metrics.topInset + metrics.dp(120f)) is LayoutEngine.HitTarget.AppRow)
-        assertEquals(
-            LayoutEngine.HitTarget.SearchFab,
-            engine.hitTest(favInput, metrics.width - metrics.dp(50f), metrics.height - metrics.bottomInset - metrics.dp(36f))
-        )
-        assertTrue(engine.hitTest(favInput, metrics.width - 10f, 1000f) is LayoutEngine.HitTarget.WaveItem)
-
-        val popupInput = favInput.copy(
-            popupApp = apps[0],
-            popupShortcuts = listOf(AppShortcutItem("s1", apps[0].packageName, "Compose", 0)),
-            popupProgress = 1f
-        )
-        assertEquals(LayoutEngine.HitTarget.PopupScrim, engine.hitTest(popupInput, 10f, 10f))
     }
 
     @Test

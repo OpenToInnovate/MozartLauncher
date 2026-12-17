@@ -16,7 +16,7 @@ import kotlin.math.exp
 
 /**
  * Render-thread scene controller coordinating LayoutEngine, Niagara Favorites/Wave/Pop-ups,
- * spring/fling physics, GPU texture atlases, and instanced RenderBatch draw calls.
+ * spring/fling physics, GPU texture atlases, and 2-layer instanced RenderBatch draw calls.
  */
 class MozartGpuScene(
     initialUnlockProgress: Float = 1f,
@@ -44,8 +44,16 @@ class MozartGpuScene(
     private val waveSpring = Spring1D(
         value = 0f,
         target = 0f,
-        stiffness = 620f,
+        stiffness = 580f,
         dampingRatio = 0.88f
+    )
+    private val waveFingerYSpring = Spring1D(
+        value = 0f,
+        target = 0f,
+        stiffness = 820f,
+        dampingRatio = 0.92f,
+        valueEpsilon = 0.5f,
+        velocityEpsilon = 6f
     )
     private val popupSpring = Spring1D(
         value = 0f,
@@ -59,6 +67,7 @@ class MozartGpuScene(
 
     private var scrollOffsetPx = 0f
     private var scrollVelocityPx = 0f
+    private var waveScrollTargetPx: Float? = null
     private var isDraggingScroll = false
     private var isDraggingUnlock = false
     private var draggingNotifKey: String? = null
@@ -69,6 +78,7 @@ class MozartGpuScene(
     private var homeMode = HomeViewMode.FAVORITES
     private var apps: List<AppEntry> = emptyList()
     private var favorites: List<AppEntry> = emptyList()
+    private var favoriteIds: Set<String> = emptySet()
     private var filteredApps: List<AppEntry> = emptyList()
     private var notifications: List<NotificationItem> = emptyList()
     private var notificationAccessGranted = false
@@ -77,7 +87,6 @@ class MozartGpuScene(
     private var isSearchFocused = false
     private var pressedAppId: String? = null
     private var waveSymbol: Char? = null
-    private var waveFingerY = 0f
     private var popupApp: AppEntry? = null
     private var popupShortcuts: List<AppShortcutItem> = emptyList()
     private var showDiagnostics = false
@@ -121,7 +130,7 @@ class MozartGpuScene(
         if (favoritesStore.seedDefaultsIfNeeded(newApps)) {
             onFavoritesChanged(favoritesStore)
         }
-        favorites = favoritesStore.resolve(newApps)
+        refreshFavoritesCache()
         filteredApps = LayoutEngine.filterApps(newApps, searchQuery)
         clampScrollToBounds()
         publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
@@ -141,6 +150,7 @@ class MozartGpuScene(
             homeMode = mode
             scrollOffsetPx = 0f
             scrollVelocityPx = 0f
+            waveScrollTargetPx = null
         }
         if (mode != HomeViewMode.SEARCH) {
             searchQuery = ""
@@ -161,6 +171,7 @@ class MozartGpuScene(
             mathResult = MathEvaluator.evaluate(query)
             scrollOffsetPx = 0f
             scrollVelocityPx = 0f
+            waveScrollTargetPx = null
         }
         isSearchFocused = focused
         publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
@@ -176,6 +187,7 @@ class MozartGpuScene(
         unlockSpring.snapTo(target)
         isDraggingUnlock = false
         scrollVelocityPx = 0f
+        waveScrollTargetPx = null
         if (locked) {
             scrollOffsetPx = 0f
             popupApp = null
@@ -223,6 +235,7 @@ class MozartGpuScene(
     fun beginScrollDrag() {
         isDraggingScroll = true
         scrollVelocityPx = 0f
+        waveScrollTargetPx = null
     }
 
     fun dragScrollBy(deltaPx: Float) {
@@ -242,24 +255,32 @@ class MozartGpuScene(
     }
 
     fun updateWave(symbol: Char?, fingerY: Float, targetScrollPx: Float) {
-        waveFingerY = fingerY
         if (symbol == null) {
             waveSymbol = null
             waveSpring.animateTo(0f)
             isDraggingScroll = false
         } else {
+            val startingFresh = waveSymbol == null && waveSpring.value < 0.05f
+            if (startingFresh) {
+                waveFingerYSpring.snapTo(fingerY)
+            } else {
+                waveFingerYSpring.animateTo(fingerY)
+            }
             waveSymbol = symbol
             waveSpring.animateTo(1f)
             isDraggingScroll = true
             scrollVelocityPx = 0f
             if (symbol == '★') {
+                waveScrollTargetPx = null
                 if (homeMode != HomeViewMode.FAVORITES) {
                     homeMode = HomeViewMode.FAVORITES
                     scrollOffsetPx = 0f
                 }
             } else {
-                homeMode = HomeViewMode.ALL_APPS
-                scrollOffsetPx = targetScrollPx
+                if (homeMode != HomeViewMode.ALL_APPS) {
+                    homeMode = HomeViewMode.ALL_APPS
+                }
+                waveScrollTargetPx = targetScrollPx
             }
         }
         publishHitTestSnapshot(MotionTelemetry(false, 0, 0, 0))
@@ -289,7 +310,7 @@ class MozartGpuScene(
 
     fun toggleFavorite(app: AppEntry) {
         favoritesStore.toggle(app.id)
-        favorites = favoritesStore.resolve(apps)
+        refreshFavoritesCache()
         onFavoritesChanged(favoritesStore)
         publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
     }
@@ -350,6 +371,9 @@ class MozartGpuScene(
         if (waveSpring.step(dtSeconds)) {
             moving = true
         }
+        if (waveFingerYSpring.step(dtSeconds)) {
+            moving = true
+        }
 
         if (popupSpring.step(dtSeconds)) {
             moving = true
@@ -358,7 +382,20 @@ class MozartGpuScene(
             popupShortcuts = emptyList()
         }
 
-        if (stepScrollPhysics(dtSeconds)) {
+        val waveTarget = waveScrollTargetPx
+        if (waveTarget != null) {
+            val diff = waveTarget - scrollOffsetPx
+            if (abs(diff) <= 0.8f) {
+                scrollOffsetPx = waveTarget
+                if (waveSymbol == null) {
+                    waveScrollTargetPx = null
+                }
+            } else {
+                val factor = 1f - exp(-22f * dtSeconds)
+                scrollOffsetPx += diff * factor
+                moving = true
+            }
+        } else if (stepScrollPhysics(dtSeconds)) {
             moving = true
         }
 
@@ -374,6 +411,10 @@ class MozartGpuScene(
         latestHitTestInput = input
 
         val sink = object : LayoutEngine.RenderSink {
+            override fun beginOverlay() {
+                batch.beginOverlay()
+            }
+
             override fun drawRect(
                 x: Float,
                 y: Float,
@@ -476,6 +517,11 @@ class MozartGpuScene(
         return moving
     }
 
+    private fun refreshFavoritesCache() {
+        favorites = favoritesStore.resolve(apps)
+        favoriteIds = favoritesStore.favoriteIds().toHashSet()
+    }
+
     private fun stepScrollPhysics(dt: Float): Boolean {
         if (isDraggingScroll) return false
         val maxScroll = layout.maxScrollPx(buildSceneInput(MotionTelemetry(false, 0, 0, 0)))
@@ -553,6 +599,7 @@ class MozartGpuScene(
             homeMode = homeMode,
             apps = apps,
             favorites = favorites,
+            favoriteIds = favoriteIds,
             filteredApps = filteredApps,
             notifications = notifications,
             notificationAccessGranted = notificationAccessGranted,
@@ -561,10 +608,10 @@ class MozartGpuScene(
             pressedAppId = pressedAppId,
             pressProgress = pressSpring.value,
             waveSymbol = waveSymbol,
-            waveFingerY = waveFingerY,
+            waveFingerY = waveFingerYSpring.value,
             waveProgress = waveSpring.value,
             popupApp = curPopupApp,
-            popupIsFavorite = curPopupApp != null && favoritesStore.isFavorite(curPopupApp.id),
+            popupIsFavorite = curPopupApp != null && favoriteIds.contains(curPopupApp.id),
             popupShortcuts = popupShortcuts,
             popupProgress = popupSpring.value,
             searchQuery = searchQuery,

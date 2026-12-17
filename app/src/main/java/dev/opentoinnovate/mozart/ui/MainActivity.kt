@@ -169,6 +169,10 @@ class MainActivity : Activity() {
                     MozartNotificationListener.openNotificationAccessSettings(this@MainActivity)
                 }
 
+                override fun onOpenSelfAppInfo() {
+                    appRepository?.openAppInfo(packageName)
+                }
+
                 override fun onOpenNotification(item: NotificationItem) {
                     val pi = NotificationStore.shared.getContentIntent(item.key) ?: return
                     createdLockController.requestUnlock(this@MainActivity) {

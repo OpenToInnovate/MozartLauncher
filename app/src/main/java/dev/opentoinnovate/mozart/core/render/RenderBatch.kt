@@ -6,28 +6,39 @@ import java.nio.ByteOrder
 import java.nio.FloatBuffer
 
 /**
- * Zero-allocation instanced GLES 3.0 geometry batcher.
- *
- * Emits at most:
- * - 1 draw call for SDF rounded rectangles (cards, pills, borders, shadows, scrims)
- * - 1 draw call for RGBA8 icon quads
- * - 1 draw call for R8 text glyph/string quads
+ * Zero-allocation instanced GLES 3.0 geometry batcher with two explicit Z-layers:
+ * 1. Base layer (scrims, list rows, cards, app icons, labels)
+ * 2. Overlay layer (wave bubble, modal pop-up scrim/card/icons/labels)
  */
 class RenderBatch(
     private val maxRects: Int = 512,
-    private val maxQuads: Int = 1024
+    private val maxQuads: Int = 1024,
+    private val maxOverlayRects: Int = 64,
+    private val maxOverlayQuads: Int = 128
 ) {
     private val rectFloats = FloatArray(maxRects * FLOATS_PER_INSTANCE)
     private val iconFloats = FloatArray(maxQuads * FLOATS_PER_INSTANCE)
     private val textFloats = FloatArray(maxQuads * FLOATS_PER_INSTANCE)
 
+    private val overlayRectFloats = FloatArray(maxOverlayRects * FLOATS_PER_INSTANCE)
+    private val overlayIconFloats = FloatArray(maxOverlayQuads * FLOATS_PER_INSTANCE)
+    private val overlayTextFloats = FloatArray(maxOverlayQuads * FLOATS_PER_INSTANCE)
+
     private val rectBuffer: FloatBuffer = allocateDirectFloatBuffer(maxRects * FLOATS_PER_INSTANCE)
     private val iconBuffer: FloatBuffer = allocateDirectFloatBuffer(maxQuads * FLOATS_PER_INSTANCE)
     private val textBuffer: FloatBuffer = allocateDirectFloatBuffer(maxQuads * FLOATS_PER_INSTANCE)
 
+    private val overlayRectBuffer: FloatBuffer = allocateDirectFloatBuffer(maxOverlayRects * FLOATS_PER_INSTANCE)
+    private val overlayIconBuffer: FloatBuffer = allocateDirectFloatBuffer(maxOverlayQuads * FLOATS_PER_INSTANCE)
+    private val overlayTextBuffer: FloatBuffer = allocateDirectFloatBuffer(maxOverlayQuads * FLOATS_PER_INSTANCE)
+
     private var rectCount = 0
     private var iconCount = 0
     private var textCount = 0
+    private var overlayRectCount = 0
+    private var overlayIconCount = 0
+    private var overlayTextCount = 0
+    private var inOverlay = false
 
     private var sdfProgram = 0
     private var sdfViewportLoc = -1
@@ -126,6 +137,14 @@ class RenderBatch(
         rectCount = 0
         iconCount = 0
         textCount = 0
+        overlayRectCount = 0
+        overlayIconCount = 0
+        overlayTextCount = 0
+        inOverlay = false
+    }
+
+    fun beginOverlay() {
+        inOverlay = true
     }
 
     fun pushRect(
@@ -141,25 +160,35 @@ class RenderBatch(
         borderColor: FloatArray = TRANSPARENT,
         borderAlphaScale: Float = 1f
     ) {
-        if (rectCount >= maxRects || w <= 0f || h <= 0f) return
-        val o = rectCount * FLOATS_PER_INSTANCE
-        rectFloats[o + 0] = x
-        rectFloats[o + 1] = y
-        rectFloats[o + 2] = w
-        rectFloats[o + 3] = h
-        rectFloats[o + 4] = cornerRadius
-        rectFloats[o + 5] = borderWidth
-        rectFloats[o + 6] = shadowSoftness
-        rectFloats[o + 7] = 0f
-        rectFloats[o + 8] = fillColor[0]
-        rectFloats[o + 9] = fillColor[1]
-        rectFloats[o + 10] = fillColor[2]
-        rectFloats[o + 11] = fillColor[3] * fillAlphaScale
-        rectFloats[o + 12] = borderColor[0]
-        rectFloats[o + 13] = borderColor[1]
-        rectFloats[o + 14] = borderColor[2]
-        rectFloats[o + 15] = borderColor[3] * borderAlphaScale
-        rectCount++
+        if (w <= 0f || h <= 0f) return
+        val floats: FloatArray
+        val idx: Int
+        if (inOverlay) {
+            if (overlayRectCount >= maxOverlayRects) return
+            floats = overlayRectFloats
+            idx = overlayRectCount++
+        } else {
+            if (rectCount >= maxRects) return
+            floats = rectFloats
+            idx = rectCount++
+        }
+        val o = idx * FLOATS_PER_INSTANCE
+        floats[o + 0] = x
+        floats[o + 1] = y
+        floats[o + 2] = w
+        floats[o + 3] = h
+        floats[o + 4] = cornerRadius
+        floats[o + 5] = borderWidth
+        floats[o + 6] = shadowSoftness
+        floats[o + 7] = 0f
+        floats[o + 8] = fillColor[0]
+        floats[o + 9] = fillColor[1]
+        floats[o + 10] = fillColor[2]
+        floats[o + 11] = fillColor[3] * fillAlphaScale
+        floats[o + 12] = borderColor[0]
+        floats[o + 13] = borderColor[1]
+        floats[o + 14] = borderColor[2]
+        floats[o + 15] = borderColor[3] * borderAlphaScale
     }
 
     fun pushIconQuad(
@@ -174,25 +203,35 @@ class RenderBatch(
         cornerRadius: Float,
         alpha: Float = 1f
     ) {
-        if (iconCount >= maxQuads || w <= 0f || h <= 0f || alpha <= 0.002f) return
-        val o = iconCount * FLOATS_PER_INSTANCE
-        iconFloats[o + 0] = x
-        iconFloats[o + 1] = y
-        iconFloats[o + 2] = w
-        iconFloats[o + 3] = h
-        iconFloats[o + 4] = u0
-        iconFloats[o + 5] = v0
-        iconFloats[o + 6] = u1
-        iconFloats[o + 7] = v1
-        iconFloats[o + 8] = 1f
-        iconFloats[o + 9] = 1f
-        iconFloats[o + 10] = 1f
-        iconFloats[o + 11] = alpha
-        iconFloats[o + 12] = cornerRadius
-        iconFloats[o + 13] = 0f // mode 0: RGBA icon
-        iconFloats[o + 14] = 0f
-        iconFloats[o + 15] = 0f
-        iconCount++
+        if (w <= 0f || h <= 0f || alpha <= 0.002f) return
+        val floats: FloatArray
+        val idx: Int
+        if (inOverlay) {
+            if (overlayIconCount >= maxOverlayQuads) return
+            floats = overlayIconFloats
+            idx = overlayIconCount++
+        } else {
+            if (iconCount >= maxQuads) return
+            floats = iconFloats
+            idx = iconCount++
+        }
+        val o = idx * FLOATS_PER_INSTANCE
+        floats[o + 0] = x
+        floats[o + 1] = y
+        floats[o + 2] = w
+        floats[o + 3] = h
+        floats[o + 4] = u0
+        floats[o + 5] = v0
+        floats[o + 6] = u1
+        floats[o + 7] = v1
+        floats[o + 8] = 1f
+        floats[o + 9] = 1f
+        floats[o + 10] = 1f
+        floats[o + 11] = alpha
+        floats[o + 12] = cornerRadius
+        floats[o + 13] = 0f
+        floats[o + 14] = 0f
+        floats[o + 15] = 0f
     }
 
     fun pushTextQuad(
@@ -207,36 +246,101 @@ class RenderBatch(
         color: FloatArray,
         alphaScale: Float = 1f
     ) {
-        if (textCount >= maxQuads || w <= 0f || h <= 0f) return
+        if (w <= 0f || h <= 0f) return
         val finalAlpha = color[3] * alphaScale
         if (finalAlpha <= 0.002f) return
-        val o = textCount * FLOATS_PER_INSTANCE
-        textFloats[o + 0] = x
-        textFloats[o + 1] = y
-        textFloats[o + 2] = w
-        textFloats[o + 3] = h
-        textFloats[o + 4] = u0
-        textFloats[o + 5] = v0
-        textFloats[o + 6] = u1
-        textFloats[o + 7] = v1
-        textFloats[o + 8] = color[0]
-        textFloats[o + 9] = color[1]
-        textFloats[o + 10] = color[2]
-        textFloats[o + 11] = finalAlpha
-        textFloats[o + 12] = 0f
-        textFloats[o + 13] = 1f // mode 1: R8 text alpha
-        textFloats[o + 14] = 0f
-        textFloats[o + 15] = 0f
-        textCount++
+        val floats: FloatArray
+        val idx: Int
+        if (inOverlay) {
+            if (overlayTextCount >= maxOverlayQuads) return
+            floats = overlayTextFloats
+            idx = overlayTextCount++
+        } else {
+            if (textCount >= maxQuads) return
+            floats = textFloats
+            idx = textCount++
+        }
+        val o = idx * FLOATS_PER_INSTANCE
+        floats[o + 0] = x
+        floats[o + 1] = y
+        floats[o + 2] = w
+        floats[o + 3] = h
+        floats[o + 4] = u0
+        floats[o + 5] = v0
+        floats[o + 6] = u1
+        floats[o + 7] = v1
+        floats[o + 8] = color[0]
+        floats[o + 9] = color[1]
+        floats[o + 10] = color[2]
+        floats[o + 11] = finalAlpha
+        floats[o + 12] = 0f
+        floats[o + 13] = 1f
+        floats[o + 14] = 0f
+        floats[o + 15] = 0f
     }
 
     fun flush(viewportWidth: Float, viewportHeight: Float, iconTextureId: Int, textTextureId: Int) {
         if (sdfProgram == 0 || quadProgram == 0) return
 
-        if (rectCount > 0) {
-            rectBuffer.clear()
-            rectBuffer.put(rectFloats, 0, rectCount * FLOATS_PER_INSTANCE)
-            rectBuffer.flip()
+        // Base layer
+        flushLayer(
+            rects = rectFloats,
+            rectBuf = rectBuffer,
+            rCount = rectCount,
+            icons = iconFloats,
+            iconBuf = iconBuffer,
+            iCount = iconCount,
+            texts = textFloats,
+            textBuf = textBuffer,
+            tCount = textCount,
+            viewportWidth = viewportWidth,
+            viewportHeight = viewportHeight,
+            iconTextureId = iconTextureId,
+            textTextureId = textTextureId
+        )
+
+        // Overlay layer (rendered strictly on top of all base icons and labels)
+        if (overlayRectCount > 0 || overlayIconCount > 0 || overlayTextCount > 0) {
+            flushLayer(
+                rects = overlayRectFloats,
+                rectBuf = overlayRectBuffer,
+                rCount = overlayRectCount,
+                icons = overlayIconFloats,
+                iconBuf = overlayIconBuffer,
+                iCount = overlayIconCount,
+                texts = overlayTextFloats,
+                textBuf = overlayTextBuffer,
+                tCount = overlayTextCount,
+                viewportWidth = viewportWidth,
+                viewportHeight = viewportHeight,
+                iconTextureId = iconTextureId,
+                textTextureId = textTextureId
+            )
+        }
+
+        GLES30.glBindVertexArray(0)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+    }
+
+    private fun flushLayer(
+        rects: FloatArray,
+        rectBuf: FloatBuffer,
+        rCount: Int,
+        icons: FloatArray,
+        iconBuf: FloatBuffer,
+        iCount: Int,
+        texts: FloatArray,
+        textBuf: FloatBuffer,
+        tCount: Int,
+        viewportWidth: Float,
+        viewportHeight: Float,
+        iconTextureId: Int,
+        textTextureId: Int
+    ) {
+        if (rCount > 0) {
+            rectBuf.clear()
+            rectBuf.put(rects, 0, rCount * FLOATS_PER_INSTANCE)
+            rectBuf.flip()
 
             GLES30.glUseProgram(sdfProgram)
             GLES30.glUniform2f(sdfViewportLoc, viewportWidth, viewportHeight)
@@ -248,34 +352,17 @@ class RenderBatch(
                 null,
                 GLES30.GL_STREAM_DRAW
             )
-            GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, rectCount * FLOATS_PER_INSTANCE * 4, rectBuffer)
-            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, rectCount)
+            GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, rCount * FLOATS_PER_INSTANCE * 4, rectBuf)
+            GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, rCount)
         }
 
-        if (iconCount > 0 && iconTextureId != 0) {
-            flushQuads(
-                floats = iconFloats,
-                buffer = iconBuffer,
-                count = iconCount,
-                viewportWidth = viewportWidth,
-                viewportHeight = viewportHeight,
-                textureId = iconTextureId
-            )
+        if (iCount > 0 && iconTextureId != 0) {
+            flushQuads(icons, iconBuf, iCount, viewportWidth, viewportHeight, iconTextureId)
         }
 
-        if (textCount > 0 && textTextureId != 0) {
-            flushQuads(
-                floats = textFloats,
-                buffer = textBuffer,
-                count = textCount,
-                viewportWidth = viewportWidth,
-                viewportHeight = viewportHeight,
-                textureId = textTextureId
-            )
+        if (tCount > 0 && textTextureId != 0) {
+            flushQuads(texts, textBuf, tCount, viewportWidth, viewportHeight, textTextureId)
         }
-
-        GLES30.glBindVertexArray(0)
-        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
     }
 
     private fun flushQuads(

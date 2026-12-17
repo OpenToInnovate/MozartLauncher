@@ -36,6 +36,7 @@ class MozartSurfaceView(
         fun onExitSearch()
         fun onClearSearch()
         fun onRequestNotificationAccess()
+        fun onOpenSelfAppInfo()
         fun onOpenNotification(item: NotificationItem)
         fun onUnlockRequested()
     }
@@ -288,6 +289,11 @@ class MozartSurfaceView(
     private fun handleTap(snapshot: LayoutEngine.SceneInput, target: LayoutEngine.HitTarget) {
         when (target) {
             is LayoutEngine.HitTarget.AppRow -> callbacks.onLaunchApp(target.app)
+            is LayoutEngine.HitTarget.AppFavoriteToggle -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                renderer.postToRenderThread { scene.toggleFavorite(target.app) }
+                renderer.requestFrame()
+            }
             is LayoutEngine.HitTarget.InlineNotification -> callbacks.onOpenNotification(target.item)
             LayoutEngine.HitTarget.SearchFab -> callbacks.onFocusSearch()
             LayoutEngine.HitTarget.SearchPill -> callbacks.onFocusSearch()
@@ -305,6 +311,7 @@ class MozartSurfaceView(
                 renderer.requestFrame()
             }
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
+            LayoutEngine.HitTarget.OpenSelfAppInfo -> callbacks.onOpenSelfAppInfo()
             is LayoutEngine.HitTarget.NotificationCard -> callbacks.onOpenNotification(target.item)
 
             // App Pop-Up Actions
