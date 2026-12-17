@@ -2,7 +2,7 @@
 
 A minimalistic, GPU-first Android application launcher built around a custom **OpenGL ES 3.0 + EGL14** renderer, combining **Niagara-style one-handed ergonomics** with strict **0 FPS idle / up to 120 FPS active** motion.
 
-**[Promo Page & Screenshots](https://opentoinnovate.github.io/MozartLauncher/)** · **[1-Click Download APK](https://opentoinnovate.github.io/MozartLauncher/MozartLauncher-latest.apk)** *(auto-built by CI on every push to `main`)*
+**[Promo Page & Screenshots](https://opentoinnovate.github.io/MozartLauncher/)** · **[1-Click Download APK](https://opentoinnovate.github.io/MozartLauncher/MozartHome-latest.apk)** · **[Milestones](docs/MILESTONES.md)** *(auto-built by CI on every push to `main`)*
 
 ## Screenshots
 
@@ -22,7 +22,7 @@ A minimalistic, GPU-first Android application launcher built around a custom **O
   - **Swipe-Right / Long-Press App Pop-ups:** Pin/unpin favorites, launch real Android app shortcuts, view app alerts, or open App Info / Uninstall.
   - **Instant Search & Math:** Bottom-right Search button opens live app filtering plus built-in arithmetic evaluation (e.g., `42 * 3` → `= 126`).
   - **Lock Screen Clock:** Minimal GPU clock and notification stack over translucent OLED dark glass with 120fps swipe-up unlock.
-- **Android 10+ with Android 12/13+ Progressive Enhancements:** `minSdk = 29`, `targetSdk = 35`. Supports Material You dynamic accents on Android 12+ (API 31+) and predictive back (`OnBackInvokedDispatcher`) on Android 13+ (API 33+).
+- **Android 10+ with Android 12/13+ Progressive Enhancements:** `minSdk = 29`, `targetSdk = 34` (`compileSdk = 35`). Supports Material You dynamic accents on Android 12+ (API 31+) and predictive back (`OnBackInvokedDispatcher`) on Android 13+ (API 33+).
 
 ## Building
 
@@ -30,4 +30,4 @@ A minimalistic, GPU-first Android application launcher built around a custom **O
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-CI builds a consistently signed, R8-shrunk release APK (`dev.opentoinnovate.mozart`) and publishes it directly to GitHub Pages on every push to `main`.
+CI builds a consistently V1+V2 signed, unminified, zero-permission release APK (`dev.opentoinnovate.mozarthome`) and publishes it directly to GitHub Releases and GitHub Pages on every push to `main`. See [docs/MILESTONES.md](docs/MILESTONES.md) for verified device install invariants.
