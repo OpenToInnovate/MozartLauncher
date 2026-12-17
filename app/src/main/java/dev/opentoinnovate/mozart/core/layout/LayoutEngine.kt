@@ -33,7 +33,8 @@ class LayoutEngine {
             fillColor: FloatArray,
             fillAlphaScale: Float = 1f,
             borderColor: FloatArray = TRANSPARENT,
-            borderAlphaScale: Float = 1f
+            borderAlphaScale: Float = 1f,
+            mode: Float = 0f
         )
 
         fun drawIcon(
@@ -68,15 +69,11 @@ class LayoutEngine {
         data object UnlockArea : HitTarget
 
         data object LockButton : HitTarget
-        data object SwitchHomePill : HitTarget
-        data object UpdatePill : HitTarget
+        data object SettingsIcon : HitTarget
         data object FavoritesBackPill : HitTarget
         data class AppRow(val index: Int, val app: AppEntry, val isFavoriteList: Boolean) : HitTarget
         data class AppFavoriteToggle(val app: AppEntry) : HitTarget
         data class InlineNotification(val item: NotificationItem) : HitTarget
-        data object SearchFab : HitTarget
-        data object SearchPill : HitTarget
-        data object ClearSearchButton : HitTarget
         data class WaveItem(val symbol: Char, val targetScrollPx: Float) : HitTarget
 
         // App Pop-Up targets
@@ -107,7 +104,6 @@ class LayoutEngine {
         val apps: List<AppEntry>,
         val favorites: List<AppEntry>,
         val favoriteIds: Set<String>,
-        val filteredApps: List<AppEntry>,
         val notifications: List<NotificationItem>,
         val notificationAccessGranted: Boolean,
         val unlockProgress: Float,
@@ -121,14 +117,13 @@ class LayoutEngine {
         val popupIsFavorite: Boolean,
         val popupShortcuts: List<AppShortcutItem>,
         val popupProgress: Float,
-        val searchQuery: String,
-        val mathResult: String?,
-        val isSearchFocused: Boolean,
         val showDiagnostics: Boolean,
         val telemetry: MotionTelemetry,
         val nowMillis: Long,
         val notifSwipeOffsetForKey: (String) -> Float,
-        val hasAvailableUpdate: Boolean = false
+        val scrollEnergy: Float = 0f,
+        val scrollDir: Float = 0f,
+        val focusYNorm: Float = 0.38f
     )
 
     fun maxScrollPx(input: SceneInput): Float {
@@ -145,12 +140,6 @@ class LayoutEngine {
                 val contentH = input.apps.size * m.dp(ROW_HEIGHT_DP)
                 max(0f, contentH - viewportH)
             }
-            HomeViewMode.SEARCH -> {
-                val topY = searchListTopY(m, input.mathResult != null)
-                val viewportH = (searchListBottomY(m) - topY).coerceAtLeast(1f)
-                val contentH = input.filteredApps.size * m.dp(ROW_HEIGHT_DP)
-                max(0f, contentH - viewportH)
-            }
         }
     }
 
@@ -158,26 +147,9 @@ class LayoutEngine {
         val m = input.metrics
         if (m.width <= 0f || m.height <= 0f) return
 
-        val p = input.palette
         val unlock = input.unlockProgress.coerceIn(0f, 1f)
 
-        // 1. Background translucent glass scrim interpolating smoothly between LOCKED and HOME
-        reusableScrim[0] = lerp(p.scrimLocked[0], p.scrimHome[0], unlock)
-        reusableScrim[1] = lerp(p.scrimLocked[1], p.scrimHome[1], unlock)
-        reusableScrim[2] = lerp(p.scrimLocked[2], p.scrimHome[2], unlock)
-        reusableScrim[3] = lerp(p.scrimLocked[3], p.scrimHome[3], unlock)
-        sink.drawRect(
-            x = 0f,
-            y = 0f,
-            w = m.width,
-            h = m.height,
-            cornerRadius = 0f,
-            borderWidth = 0f,
-            shadowSoftness = 0f,
-            fillColor = reusableScrim
-        )
-
-        // 2. Lock Screen Layer (clock + notifications + unlock handle)
+        // 1. Lock Screen Layer (clock + notifications + unlock handle; ambient backdrop drawn by Kinetic Field pass)
         if (unlock < 0.995f) {
             val lockAlpha = (1f - unlock * 1.45f).coerceIn(0f, 1f)
             val lockShiftY = -unlock * m.dp(64f)
@@ -186,7 +158,7 @@ class LayoutEngine {
             }
         }
 
-        // 3. Home Layer (Niagara Favorites / All Apps + Alphabet Wave / Search + Math / Pop-Up)
+        // 2. Home Layer (Frameless Favorites / All Apps + Alphabet Wave / Pop-Up + Scroll Settings Gear)
         if (unlock > 0.005f) {
             val homeAlpha = ((unlock - 0.12f) / 0.88f).coerceIn(0f, 1f)
             val homeShiftY = (1f - unlock) * m.dp(56f)
@@ -195,7 +167,7 @@ class LayoutEngine {
             }
         }
 
-        // 4. Hidden-by-default FPS / Idle Diagnostics Pill
+        // 3. Hidden-by-default FPS / Idle Diagnostics Pill
         if (input.showDiagnostics) {
             emitDiagnosticsPill(input, sink)
         }
@@ -279,7 +251,8 @@ class LayoutEngine {
                     fillColor = p.glassSurface,
                     fillAlphaScale = cardAlpha,
                     borderColor = p.hairlineBorder,
-                    borderAlphaScale = cardAlpha
+                    borderAlphaScale = cardAlpha,
+                    mode = 1f
                 )
                 sink.drawRect(
                     x = cx + m.dp(8f),
@@ -375,23 +348,18 @@ class LayoutEngine {
         when (input.homeMode) {
             HomeViewMode.FAVORITES -> emitFavoritesHome(input, alpha, shiftY, sink)
             HomeViewMode.ALL_APPS -> emitAllAppsHome(input, alpha, shiftY, sink)
-            HomeViewMode.SEARCH -> emitSearchHome(input, alpha, shiftY, sink)
         }
 
-        if (input.homeMode != HomeViewMode.SEARCH) {
-            emitHomeSwitchPill(input, alpha, shiftY, sink)
-            emitUpdatePill(input, alpha, shiftY, sink)
+        if (input.homeMode == HomeViewMode.FAVORITES) {
+            emitScrollSettingsIcon(input, alpha, shiftY, sink)
         }
 
-        if (input.homeMode != HomeViewMode.SEARCH && input.apps.isNotEmpty()) {
+        if (input.apps.isNotEmpty()) {
             emitAlphabetWaveRail(input, alpha, shiftY, sink)
-            emitSearchFab(input, alpha, shiftY, sink)
         }
 
         // Overlay layer (rendered strictly on top of all base icons and labels)
-        val hasBubble = input.homeMode != HomeViewMode.SEARCH &&
-            input.waveSymbol != null &&
-            input.waveProgress > 0.05f
+        val hasBubble = input.waveSymbol != null && input.waveProgress > 0.05f
         val hasPopup = input.popupApp != null && input.popupProgress > 0.01f
 
         if (hasBubble || hasPopup) {
@@ -445,28 +413,17 @@ class LayoutEngine {
             bold = true
         )
 
-        emitLockPill(m, p, alpha, m.topInset + m.dp(16f) + shiftY, sink)
+        emitLockIcon(m, p, alpha, m.topInset + m.dp(16f) + shiftY, sink)
 
         val listTop = favoritesTopY(m) + shiftY
         val listBottom = favoritesBottomY(m) + shiftY
+        val viewportH = (listBottom - listTop).coerceAtLeast(1f)
+        val focusY = listTop + viewportH * input.focusYNorm.coerceIn(0.15f, 0.85f)
         val rowH = m.dp(ROW_HEIGHT_DP)
         val inlineH = m.dp(INLINE_NOTIF_HEIGHT_DP)
         val iconSize = m.dp(40f)
         val rowLeft = m.dp(16f)
         val rowW = m.width - m.dp(66f)
-
-        // Subtle horizontal hairline divider above pinned apps
-        sink.drawRect(
-            x = rowLeft,
-            y = listTop - m.dp(8f),
-            w = rowW,
-            h = m.dp(1f),
-            cornerRadius = 0f,
-            borderWidth = 0f,
-            shadowSoftness = 0f,
-            fillColor = p.hairlineBorder,
-            fillAlphaScale = alpha
-        )
 
         var cursorY = listTop - input.scrollOffsetPx
 
@@ -485,36 +442,44 @@ class LayoutEngine {
             for (app in input.favorites) {
                 val rowAlpha = edgeFadeAlpha(cursorY, rowH, listTop, listBottom) * alpha
                 if (rowAlpha > 0.01f) {
-                    if (app.id != input.pressedAppId) {
+                    val rowCenterY = cursorY + rowH * 0.5f
+                    val lens = focalLensWeight(rowCenterY, focusY, viewportH)
+                    val lensScale = favoriteRowScale(rowCenterY, focusY, viewportH, input.scrollEnergy)
+                    val depthShiftX = m.dp(10f) * lens * input.scrollEnergy
+                    val labelAlpha = lerp(0.84f, 1.0f, lens * input.scrollEnergy + (1f - input.scrollEnergy))
+
+                    if (input.scrollEnergy > 0.04f && lens > 0.35f) {
+                        val tickH = m.dp(18f) * (0.65f + 0.35f * lens)
                         sink.drawRect(
-                            x = rowLeft,
-                            y = cursorY + m.dp(3f),
-                            w = rowW,
-                            h = rowH - m.dp(6f),
-                            cornerRadius = m.dp(12f),
-                            borderWidth = m.dp(1f),
-                            shadowSoftness = 0f,
-                            fillColor = p.glassSurface,
-                            fillAlphaScale = rowAlpha * 0.65f,
-                            borderColor = p.hairlineBorder,
-                            borderAlphaScale = rowAlpha * 0.65f
+                            x = rowLeft - m.dp(5f) + depthShiftX * 0.35f,
+                            y = rowCenterY - tickH * 0.5f,
+                            w = m.dp(2.5f),
+                            h = tickH,
+                            cornerRadius = m.dp(1.25f),
+                            borderWidth = 0f,
+                            shadowSoftness = m.dp(4f),
+                            fillColor = p.accent,
+                            fillAlphaScale = rowAlpha * input.scrollEnergy * lens
                         )
                     }
+
                     emitAppRowVisual(
                         app = app,
-                        rowLeft = rowLeft,
+                        rowLeft = rowLeft + depthShiftX,
                         rowTop = cursorY,
-                        rowW = rowW,
+                        rowW = rowW - depthShiftX,
                         rowH = rowH,
-                        iconX = rowLeft + m.dp(8f),
+                        iconX = rowLeft + m.dp(6f) + depthShiftX,
                         iconSize = iconSize,
-                        labelX = rowLeft + m.dp(62f),
+                        labelX = rowLeft + m.dp(60f) + depthShiftX,
                         gutterLetter = null,
                         showFavoriteStar = false,
                         isFavorite = true,
                         alpha = rowAlpha,
                         input = input,
-                        sink = sink
+                        sink = sink,
+                        lensScale = lensScale,
+                        labelAlphaScale = labelAlpha
                     )
                 }
                 cursorY += rowH
@@ -531,40 +496,63 @@ class LayoutEngine {
                         val swipeFade = (1f - abs(swipeX) / (rowW * 0.55f)).coerceIn(0f, 1f)
                         val finalAlpha = nAlpha * swipeFade
                         if (finalAlpha > 0.01f) {
-                            val nx = rowLeft + m.dp(58f) + swipeX
-                            val nw = rowW - m.dp(58f)
+                            val cardCenterY = cursorY + inlineH * 0.5f
+                            val lens = focalLensWeight(cardCenterY, focusY, viewportH)
+                            val cardScale = 1f + (0.065f * lens - 0.025f * (1f - lens)) * input.scrollEnergy
+                            val depthShiftX = m.dp(12f) * lens * input.scrollEnergy
+                            val baseW = rowW - m.dp(54f)
+                            val baseH = inlineH - m.dp(6f)
+                            val scaledW = baseW * cardScale
+                            val scaledH = baseH * cardScale
+                            val nx = rowLeft + m.dp(54f) + depthShiftX + swipeX - (scaledW - baseW) * 0.15f
+                            val ny = cursorY + m.dp(2f) - (scaledH - baseH) * 0.5f
+
                             sink.drawRect(
                                 x = nx,
-                                y = cursorY + m.dp(2f),
-                                w = m.dp(3f),
-                                h = inlineH - m.dp(10f),
-                                cornerRadius = m.dp(1.5f),
+                                y = ny,
+                                w = scaledW,
+                                h = scaledH,
+                                cornerRadius = m.dp(11f),
+                                borderWidth = m.dp(1f),
+                                shadowSoftness = m.dp(6f + 10f * lens * input.scrollEnergy),
+                                fillColor = p.glassSurface,
+                                fillAlphaScale = finalAlpha * (0.90f + 0.10f * lens),
+                                borderColor = if (lens * input.scrollEnergy > 0.45f) p.accent else p.hairlineBorder,
+                                borderAlphaScale = finalAlpha * (0.75f + 0.25f * lens * input.scrollEnergy),
+                                mode = 1f
+                            )
+                            sink.drawRect(
+                                x = nx + m.dp(6f),
+                                y = ny + m.dp(7f),
+                                w = m.dp(2.5f),
+                                h = scaledH - m.dp(14f),
+                                cornerRadius = m.dp(1.25f),
                                 borderWidth = 0f,
                                 shadowSoftness = 0f,
                                 fillColor = p.accent,
-                                fillAlphaScale = finalAlpha * 0.85f
+                                fillAlphaScale = finalAlpha * (0.75f + 0.25f * lens)
                             )
                             val titleLine = if (notif.title.isNotEmpty()) notif.title else notif.appName
                             sink.drawText(
                                 text = "$titleLine · ${formatRelativeTime(notif.postTimeMillis, input.nowMillis)}",
-                                x = nx + m.dp(11f),
-                                y = cursorY + m.dp(1f),
-                                sizePx = m.dp(13f),
+                                x = nx + m.dp(14f),
+                                y = ny + m.dp(3f),
+                                sizePx = m.dp(12.5f),
                                 color = p.textPrimary,
                                 alphaScale = finalAlpha,
                                 bold = true,
-                                maxWidthPx = nw - m.dp(14f)
+                                maxWidthPx = scaledW - m.dp(22f)
                             )
                             if (notif.text.isNotEmpty()) {
                                 sink.drawText(
                                     text = notif.text,
-                                    x = nx + m.dp(11f),
-                                    y = cursorY + m.dp(19f),
-                                    sizePx = m.dp(12f),
+                                    x = nx + m.dp(14f),
+                                    y = ny + m.dp(19f),
+                                    sizePx = m.dp(11.5f),
                                     color = p.textSecondary,
                                     alphaScale = finalAlpha,
                                     bold = false,
-                                    maxWidthPx = nw - m.dp(14f)
+                                    maxWidthPx = scaledW - m.dp(22f)
                                 )
                             }
                         }
@@ -593,51 +581,98 @@ class LayoutEngine {
             for (notif in input.notifications) {
                 if (isPackageInFavorites(notif.packageName, input.favorites)) continue
                 if (otherCount >= MAX_OTHER_HOME_NOTIFS) break
-                if (otherCount == 0) cursorY += m.dp(10f)
+                if (otherCount == 0) {
+                    val hdrH = m.dp(NOTIF_SECTION_HEADER_DP)
+                    val hdrAlpha = edgeFadeAlpha(cursorY, hdrH, listTop, listBottom) * alpha
+                    if (hdrAlpha > 0.01f) {
+                        sink.drawRect(
+                            x = m.dp(18f),
+                            y = cursorY + m.dp(12f),
+                            w = m.dp(4f),
+                            h = m.dp(4f),
+                            cornerRadius = m.dp(2f),
+                            borderWidth = 0f,
+                            shadowSoftness = 0f,
+                            fillColor = p.accent,
+                            fillAlphaScale = hdrAlpha * 0.9f
+                        )
+                        sink.drawText(
+                            text = "NOTIFICATIONS",
+                            x = m.dp(28f),
+                            y = cursorY + m.dp(6f),
+                            sizePx = m.dp(10.5f),
+                            color = p.textMuted,
+                            alphaScale = hdrAlpha * 0.9f,
+                            bold = true
+                        )
+                    }
+                    cursorY += hdrH
+                }
                 otherCount++
 
-                val cardH = m.dp(58f)
+                val cardH = m.dp(OTHER_NOTIF_CARD_HEIGHT_DP)
                 val nAlpha = edgeFadeAlpha(cursorY, cardH, listTop, listBottom) * alpha
                 if (nAlpha > 0.01f) {
                     val swipeX = input.notifSwipeOffsetForKey(notif.key)
                     val swipeFade = (1f - abs(swipeX) / (rowW * 0.55f)).coerceIn(0f, 1f)
                     val finalAlpha = nAlpha * swipeFade
                     if (finalAlpha > 0.01f) {
-                        val cx = m.dp(18f) + swipeX
-                        val cw = m.width - m.dp(74f)
+                        val cardCenterY = cursorY + cardH * 0.5f
+                        val lens = focalLensWeight(cardCenterY, focusY, viewportH)
+                        val cardScale = 1f + (0.07f * lens - 0.03f * (1f - lens)) * input.scrollEnergy
+                        val depthShiftX = m.dp(12f) * lens * input.scrollEnergy
+                        val baseW = m.width - m.dp(74f)
+                        val baseH = cardH - m.dp(6f)
+                        val cw = baseW * cardScale
+                        val ch = baseH * cardScale
+                        val cx = m.dp(18f) + depthShiftX + swipeX - (cw - baseW) * 0.15f
+                        val cy = cursorY - (ch - baseH) * 0.5f
+
                         sink.drawRect(
                             x = cx,
-                            y = cursorY,
+                            y = cy,
                             w = cw,
-                            h = cardH - m.dp(6f),
-                            cornerRadius = m.dp(16f),
+                            h = ch,
+                            cornerRadius = m.dp(14f),
                             borderWidth = m.dp(1f),
-                            shadowSoftness = m.dp(6f),
+                            shadowSoftness = m.dp(8f + 10f * lens * input.scrollEnergy),
                             fillColor = p.glassSurface,
                             fillAlphaScale = finalAlpha,
-                            borderColor = p.hairlineBorder,
-                            borderAlphaScale = finalAlpha
+                            borderColor = if (lens * input.scrollEnergy > 0.45f) p.accent else p.hairlineBorder,
+                            borderAlphaScale = finalAlpha * (0.78f + 0.22f * lens * input.scrollEnergy),
+                            mode = 1f
+                        )
+                        sink.drawRect(
+                            x = cx + m.dp(7f),
+                            y = cy + m.dp(10f),
+                            w = m.dp(2.5f),
+                            h = ch - m.dp(20f),
+                            cornerRadius = m.dp(1.25f),
+                            borderWidth = 0f,
+                            shadowSoftness = 0f,
+                            fillColor = p.accent,
+                            fillAlphaScale = finalAlpha * (0.75f + 0.25f * lens)
                         )
                         val title = if (notif.title.isNotEmpty()) "${notif.appName} · ${notif.title}" else notif.appName
                         sink.drawText(
                             text = title,
-                            x = cx + m.dp(14f),
-                            y = cursorY + m.dp(7f),
+                            x = cx + m.dp(16f),
+                            y = cy + m.dp(7f),
                             sizePx = m.dp(12.5f),
                             color = p.accent,
                             alphaScale = finalAlpha,
                             bold = true,
-                            maxWidthPx = cw - m.dp(28f)
+                            maxWidthPx = cw - m.dp(30f)
                         )
                         if (notif.text.isNotEmpty()) {
                             sink.drawText(
                                 text = notif.text,
-                                x = cx + m.dp(14f),
-                                y = cursorY + m.dp(25f),
+                                x = cx + m.dp(16f),
+                                y = cy + m.dp(25f),
                                 sizePx = m.dp(12.5f),
                                 color = p.textSecondary,
                                 alphaScale = finalAlpha,
-                                maxWidthPx = cw - m.dp(28f)
+                                maxWidthPx = cw - m.dp(30f)
                             )
                         }
                     }
@@ -683,7 +718,7 @@ class LayoutEngine {
             alignCenterX = m.dp(18f) + backW * 0.5f
         )
 
-        emitLockPill(m, p, alpha, headerY, sink)
+        emitLockIcon(m, p, alpha, headerY, sink)
 
         val listTop = allAppsTopY(m) + shiftY
         val listBottom = allAppsBottomY(m) + shiftY
@@ -743,128 +778,6 @@ class LayoutEngine {
         }
     }
 
-    private fun emitSearchHome(
-        input: SceneInput,
-        alpha: Float,
-        shiftY: Float,
-        sink: RenderSink
-    ) {
-        val m = input.metrics
-        val p = input.palette
-        val headerY = m.topInset + m.dp(14f) + shiftY
-
-        val backW = m.dp(92f)
-        val backH = m.dp(34f)
-        sink.drawRect(
-            x = m.dp(18f),
-            y = headerY,
-            w = backW,
-            h = backH,
-            cornerRadius = backH * 0.5f,
-            borderWidth = m.dp(1f),
-            shadowSoftness = 0f,
-            fillColor = p.glassSurface,
-            fillAlphaScale = alpha,
-            borderColor = p.hairlineBorder,
-            borderAlphaScale = alpha
-        )
-        sink.drawText(
-            text = "Close",
-            x = m.dp(18f) + backW * 0.5f,
-            y = headerY + m.dp(9f),
-            sizePx = m.dp(12.5f),
-            color = p.textSecondary,
-            alphaScale = alpha,
-            bold = true,
-            alignCenterX = m.dp(18f) + backW * 0.5f
-        )
-
-        emitLockPill(m, p, alpha, headerY, sink)
-
-        val mathRes = input.mathResult
-        if (mathRes != null) {
-            val mathY = m.topInset + m.dp(62f) + shiftY
-            val mathH = m.dp(56f)
-            val mathW = m.width - m.dp(36f)
-            sink.drawRect(
-                x = m.dp(18f),
-                y = mathY,
-                w = mathW,
-                h = mathH,
-                cornerRadius = m.dp(18f),
-                borderWidth = m.dp(1f),
-                shadowSoftness = m.dp(8f),
-                fillColor = p.glassElevated,
-                fillAlphaScale = alpha,
-                borderColor = p.accent,
-                borderAlphaScale = alpha * 0.55f
-            )
-            sink.drawText(
-                text = "= $mathRes",
-                x = m.dp(36f),
-                y = mathY + m.dp(14f),
-                sizePx = m.dp(22f),
-                color = p.accent,
-                alphaScale = alpha,
-                bold = true,
-                maxWidthPx = mathW - m.dp(36f)
-            )
-        }
-
-        val listTop = searchListTopY(m, mathRes != null) + shiftY
-        val listBottom = searchListBottomY(m) + shiftY
-        val rowH = m.dp(ROW_HEIGHT_DP)
-        val apps = input.filteredApps
-
-        if (apps.isEmpty() && mathRes == null) {
-            val msg = if (input.searchQuery.isNotEmpty()) "No matching apps" else "Type to search apps or calculate"
-            sink.drawText(
-                text = msg,
-                x = m.width * 0.5f,
-                y = (listTop + listBottom) * 0.45f,
-                sizePx = m.dp(14.5f),
-                color = p.textMuted,
-                alphaScale = alpha,
-                alignCenterX = m.width * 0.5f
-            )
-        } else if (apps.isNotEmpty()) {
-            val scrollY = input.scrollOffsetPx
-            val firstIdx = floor(scrollY / rowH).toInt().coerceIn(0, apps.size - 1)
-            val visibleRows = floor((listBottom - listTop) / rowH).toInt() + 2
-            val lastIdx = (firstIdx + visibleRows).coerceAtMost(apps.size - 1)
-            val iconSize = m.dp(40f)
-            val rowLeft = m.dp(16f)
-            val rowW = m.width - m.dp(32f)
-
-            for (i in firstIdx..lastIdx) {
-                val rowTop = listTop + i * rowH - scrollY
-                if (rowTop + rowH < listTop || rowTop + rowH * 0.45f > listBottom) continue
-                val rowAlpha = edgeFadeAlpha(rowTop, rowH, listTop, listBottom) * alpha
-                if (rowAlpha <= 0.01f) continue
-
-                val app = apps[i]
-                emitAppRowVisual(
-                    app = app,
-                    rowLeft = rowLeft,
-                    rowTop = rowTop,
-                    rowW = rowW,
-                    rowH = rowH,
-                    iconX = rowLeft + m.dp(8f),
-                    iconSize = iconSize,
-                    labelX = rowLeft + m.dp(62f),
-                    gutterLetter = null,
-                    showFavoriteStar = true,
-                    isFavorite = input.favoriteIds.contains(app.id),
-                    alpha = rowAlpha,
-                    input = input,
-                    sink = sink
-                )
-            }
-        }
-
-        emitSearchPill(input, alpha, shiftY, sink)
-    }
-
     private fun emitAppRowVisual(
         app: AppEntry,
         rowLeft: Float,
@@ -879,12 +792,15 @@ class LayoutEngine {
         isFavorite: Boolean,
         alpha: Float,
         input: SceneInput,
-        sink: RenderSink
+        sink: RenderSink,
+        lensScale: Float = 1f,
+        labelAlphaScale: Float = 1f
     ) {
         val m = input.metrics
         val p = input.palette
         val isPressed = app.id == input.pressedAppId
-        val scale = if (isPressed) 1f - 0.025f * input.pressProgress else 1f
+        val pressScale = if (isPressed) 1f - 0.025f * input.pressProgress else 1f
+        val scale = pressScale * lensScale
 
         if (isPressed && input.pressProgress > 0.01f) {
             sink.drawRect(
@@ -933,7 +849,7 @@ class LayoutEngine {
             y = rowTop + (rowH - m.dp(20f)) * 0.5f,
             sizePx = m.dp(16f),
             color = p.textPrimary,
-            alphaScale = alpha,
+            alphaScale = alpha * labelAlphaScale,
             bold = false,
             maxWidthPx = (rowLeft + rowW - rightReserved) - labelX
         )
@@ -1068,185 +984,38 @@ class LayoutEngine {
         )
     }
 
-    private fun emitHomeSwitchPill(
+    private fun emitScrollSettingsIcon(
         input: SceneInput,
         alpha: Float,
         shiftY: Float,
         sink: RenderSink
     ) {
+        val reveal = settingsReveal(input)
+        if (reveal <= 0.02f) return
         val m = input.metrics
         val p = input.palette
-        val pillW = m.dp(74f)
-        val pillH = m.dp(42f)
-        val pillX = homeSwitchLeftX(m)
-        val pillY = homeSwitchTopY(m) + shiftY
+        val baseSize = m.dp(SETTINGS_ICON_DP)
+        val scale = lerp(0.75f, 1f, reveal)
+        val drawSize = baseSize * scale
+        val baseX = m.dp(18f)
+        val baseY = settingsIconTopY(m) + (1f - reveal) * m.dp(16f) + shiftY
+        val cx = baseX + baseSize * 0.5f
+        val cy = baseY + baseSize * 0.5f
 
         sink.drawRect(
-            x = pillX,
-            y = pillY,
-            w = pillW,
-            h = pillH,
-            cornerRadius = m.dp(12f),
-            borderWidth = m.dp(1f),
-            shadowSoftness = m.dp(10f),
-            fillColor = p.glassSurface,
-            fillAlphaScale = alpha,
-            borderColor = p.hairlineBorder,
-            borderAlphaScale = alpha
-        )
-        sink.drawText(
-            text = "Home",
-            x = pillX + pillW * 0.5f,
-            y = pillY + m.dp(12.5f),
-            sizePx = m.dp(13f),
-            color = p.textSecondary,
-            alphaScale = alpha,
-            bold = true,
-            alignCenterX = pillX + pillW * 0.5f
-        )
-    }
-
-    private fun emitUpdatePill(
-        input: SceneInput,
-        alpha: Float,
-        shiftY: Float,
-        sink: RenderSink
-    ) {
-        val m = input.metrics
-        val p = input.palette
-        val pillW = m.dp(82f)
-        val pillH = m.dp(42f)
-        val pillX = updatePillLeftX(m)
-        val pillY = updatePillTopY(m) + shiftY
-        val hasUpdate = input.hasAvailableUpdate
-
-        sink.drawRect(
-            x = pillX,
-            y = pillY,
-            w = pillW,
-            h = pillH,
-            cornerRadius = m.dp(12f),
-            borderWidth = m.dp(1f),
-            shadowSoftness = m.dp(10f),
-            fillColor = if (hasUpdate) p.glassElevated else p.glassSurface,
-            fillAlphaScale = alpha,
-            borderColor = if (hasUpdate) p.accent else p.hairlineBorder,
-            borderAlphaScale = if (hasUpdate) alpha * 0.65f else alpha
-        )
-        sink.drawText(
-            text = if (hasUpdate) "Update •" else "Update",
-            x = pillX + pillW * 0.5f,
-            y = pillY + m.dp(12.5f),
-            sizePx = m.dp(13f),
-            color = if (hasUpdate) p.accent else p.textSecondary,
-            alphaScale = alpha,
-            bold = true,
-            alignCenterX = pillX + pillW * 0.5f
-        )
-    }
-
-    private fun emitSearchFab(
-        input: SceneInput,
-        alpha: Float,
-        shiftY: Float,
-        sink: RenderSink
-    ) {
-        val m = input.metrics
-        val p = input.palette
-        val fabW = m.dp(88f)
-        val fabH = m.dp(42f)
-        val fabX = searchFabLeftX(m)
-        val fabY = searchFabTopY(m) + shiftY
-
-        sink.drawRect(
-            x = fabX,
-            y = fabY,
-            w = fabW,
-            h = fabH,
-            cornerRadius = m.dp(12f),
+            x = cx - drawSize * 0.5f,
+            y = cy - drawSize * 0.5f,
+            w = drawSize,
+            h = drawSize,
+            cornerRadius = reveal * 0.9f,
             borderWidth = 0f,
-            shadowSoftness = m.dp(12f),
-            fillColor = p.textPrimary,
-            fillAlphaScale = alpha
+            shadowSoftness = 0f,
+            fillColor = p.accent,
+            fillAlphaScale = alpha * reveal,
+            borderColor = p.glassElevated,
+            borderAlphaScale = alpha * reveal * 0.92f,
+            mode = 3f
         )
-        sink.drawText(
-            text = "Search",
-            x = fabX + fabW * 0.5f,
-            y = fabY + m.dp(12f),
-            sizePx = m.dp(13.5f),
-            color = CARBON_INK,
-            alphaScale = alpha,
-            bold = true,
-            alignCenterX = fabX + fabW * 0.5f
-        )
-    }
-
-    private fun emitSearchPill(
-        input: SceneInput,
-        alpha: Float,
-        shiftY: Float,
-        sink: RenderSink
-    ) {
-        val m = input.metrics
-        val p = input.palette
-        val pillX = m.dp(18f)
-        val pillW = m.width - m.dp(36f)
-        val pillH = m.dp(SEARCH_PILL_HEIGHT_DP)
-        val pillY = searchPillTopY(m) + shiftY
-
-        sink.drawRect(
-            x = pillX,
-            y = pillY,
-            w = pillW,
-            h = pillH,
-            cornerRadius = pillH * 0.5f,
-            borderWidth = m.dp(1f),
-            shadowSoftness = m.dp(12f),
-            fillColor = p.glassElevated,
-            fillAlphaScale = alpha,
-            borderColor = if (input.isSearchFocused || input.searchQuery.isNotEmpty()) p.accent else p.hairlineBorder,
-            borderAlphaScale = alpha * if (input.isSearchFocused || input.searchQuery.isNotEmpty()) 0.7f else 1f
-        )
-
-        val hasQuery = input.searchQuery.isNotEmpty()
-        val label = if (hasQuery) input.searchQuery else "Search apps or math (e.g. 42*3)"
-        sink.drawText(
-            text = label,
-            x = pillX + m.dp(20f),
-            y = pillY + m.dp(15f),
-            sizePx = m.dp(15f),
-            color = if (hasQuery) p.textPrimary else p.textMuted,
-            alphaScale = alpha,
-            bold = hasQuery,
-            maxWidthPx = pillW - m.dp(if (hasQuery) 76f else 40f)
-        )
-
-        if (hasQuery) {
-            val clearSize = m.dp(30f)
-            val clearX = pillX + pillW - m.dp(12f) - clearSize
-            val clearY = pillY + (pillH - clearSize) * 0.5f
-            sink.drawRect(
-                x = clearX,
-                y = clearY,
-                w = clearSize,
-                h = clearSize,
-                cornerRadius = clearSize * 0.5f,
-                borderWidth = 0f,
-                shadowSoftness = 0f,
-                fillColor = p.glassSurface,
-                fillAlphaScale = alpha
-            )
-            sink.drawText(
-                text = "×",
-                x = clearX + clearSize * 0.5f,
-                y = clearY + m.dp(4f),
-                sizePx = m.dp(17f),
-                color = p.textPrimary,
-                alphaScale = alpha,
-                bold = true,
-                alignCenterX = clearX + clearSize * 0.5f
-            )
-        }
     }
 
     private fun emitAppPopup(
@@ -1429,38 +1198,28 @@ class LayoutEngine {
         )
     }
 
-    private fun emitLockPill(
+    private fun emitLockIcon(
         m: Metrics,
         p: ThemePalette,
         alpha: Float,
         y: Float,
         sink: RenderSink
     ) {
-        val lockW = m.dp(54f)
-        val lockH = m.dp(34f)
-        val lockX = m.width - m.dp(18f) - lockW
+        val lockSize = m.dp(LOCK_ICON_DP)
+        val lockX = m.width - m.dp(18f) - lockSize
         sink.drawRect(
             x = lockX,
             y = y,
-            w = lockW,
-            h = lockH,
-            cornerRadius = lockH * 0.5f,
-            borderWidth = m.dp(1f),
+            w = lockSize,
+            h = lockSize,
+            cornerRadius = lockSize * 0.5f,
+            borderWidth = 0f,
             shadowSoftness = 0f,
-            fillColor = p.glassSurface,
-            fillAlphaScale = alpha,
-            borderColor = p.hairlineBorder,
-            borderAlphaScale = alpha
-        )
-        sink.drawText(
-            text = "Lock",
-            x = lockX + lockW * 0.5f,
-            y = y + m.dp(9f),
-            sizePx = m.dp(12f),
-            color = p.textSecondary,
-            alphaScale = alpha,
-            bold = true,
-            alignCenterX = lockX + lockW * 0.5f
+            fillColor = p.textSecondary,
+            fillAlphaScale = alpha * 0.92f,
+            borderColor = p.glassSurface,
+            borderAlphaScale = alpha * 0.85f,
+            mode = 2f
         )
     }
 
@@ -1636,68 +1395,56 @@ class LayoutEngine {
         }
 
         val lockY = m.topInset + if (input.homeMode == HomeViewMode.FAVORITES) m.dp(16f) else m.dp(14f)
-        val lockW = m.dp(54f)
-        val lockH = m.dp(34f)
-        val lockX = m.width - m.dp(18f) - lockW
-        if (x in lockX..(lockX + lockW) && y in lockY..(lockY + lockH)) {
+        val lockSize = m.dp(LOCK_ICON_DP)
+        val lockX = m.width - m.dp(18f) - lockSize
+        val lockPad = m.dp(6f)
+        if (x in (lockX - lockPad)..(lockX + lockSize + lockPad) &&
+            y in (lockY - lockPad)..(lockY + lockSize + lockPad)
+        ) {
             return HitTarget.LockButton
         }
 
         if (input.homeMode != HomeViewMode.FAVORITES) {
-            val backW = if (input.homeMode == HomeViewMode.ALL_APPS) m.dp(116f) else m.dp(92f)
-            if (x in m.dp(18f)..(m.dp(18f) + backW) && y in lockY..(lockY + lockH)) {
+            val backW = m.dp(116f)
+            val backH = m.dp(34f)
+            if (x in m.dp(18f)..(m.dp(18f) + backW) && y in lockY..(lockY + backH)) {
                 return HitTarget.FavoritesBackPill
             }
         }
 
-        if (input.homeMode != HomeViewMode.SEARCH) {
-            val homeW = m.dp(74f)
-            val homeH = m.dp(42f)
-            val homeX = homeSwitchLeftX(m)
-            val homeY = homeSwitchTopY(m)
-            if (x in homeX..(homeX + homeW) && y in homeY..(homeY + homeH)) {
-                return HitTarget.SwitchHomePill
+        if (input.homeMode == HomeViewMode.FAVORITES && settingsReveal(input) > 0.25f) {
+            val gearSize = m.dp(SETTINGS_ICON_DP)
+            val gearX = m.dp(18f)
+            val gearY = settingsIconTopY(m)
+            val pad = m.dp(6f)
+            if (x in (gearX - pad)..(gearX + gearSize + pad) &&
+                y in (gearY - pad)..(gearY + gearSize + pad)
+            ) {
+                return HitTarget.SettingsIcon
             }
+        }
 
-            val updW = m.dp(82f)
-            val updH = m.dp(42f)
-            val updX = updatePillLeftX(m)
-            val updY = updatePillTopY(m)
-            if (x in updX..(updX + updW) && y in updY..(updY + updH)) {
-                return HitTarget.UpdatePill
-            }
-
-            val fabW = m.dp(88f)
-            val fabH = m.dp(42f)
-            val fabX = searchFabLeftX(m)
-            val fabY = searchFabTopY(m)
-            if (x in fabX..(fabX + fabW) && y in fabY..(fabY + fabH)) {
-                return HitTarget.SearchFab
-            }
-
-            if (input.apps.isNotEmpty() && x >= m.width - m.dp(48f)) {
-                val railTop = waveRailTopY(m)
-                val railH = waveRailHeight(m)
-                if (y in (railTop - m.dp(14f))..(railTop + railH + m.dp(14f))) {
-                    val frac = ((y - railTop) / railH).coerceIn(0f, 0.9999f)
-                    val symbol = WAVE_SYMBOLS[(frac * WAVE_SYMBOLS.length).toInt()]
-                    val scrollTarget = if (symbol == '★') {
-                        0f
-                    } else {
-                        val idx = findFirstAppIndexForLetter(input.apps, symbol)
-                        val viewportH = (allAppsBottomY(m) - allAppsTopY(m)).coerceAtLeast(1f)
-                        val maxAll = max(0f, input.apps.size * m.dp(ROW_HEIGHT_DP) - viewportH)
-                        (idx * m.dp(ROW_HEIGHT_DP)).coerceIn(0f, maxAll)
-                    }
-                    return HitTarget.WaveItem(symbol, scrollTarget)
+        if (input.apps.isNotEmpty() && x >= m.width - m.dp(48f)) {
+            val railTop = waveRailTopY(m)
+            val railH = waveRailHeight(m)
+            if (y in (railTop - m.dp(14f))..(railTop + railH + m.dp(14f))) {
+                val frac = ((y - railTop) / railH).coerceIn(0f, 0.9999f)
+                val symbol = WAVE_SYMBOLS[(frac * WAVE_SYMBOLS.length).toInt()]
+                val scrollTarget = if (symbol == '★') {
+                    0f
+                } else {
+                    val idx = findFirstAppIndexForLetter(input.apps, symbol)
+                    val viewportH = (allAppsBottomY(m) - allAppsTopY(m)).coerceAtLeast(1f)
+                    val maxAll = max(0f, input.apps.size * m.dp(ROW_HEIGHT_DP) - viewportH)
+                    (idx * m.dp(ROW_HEIGHT_DP)).coerceIn(0f, maxAll)
                 }
+                return HitTarget.WaveItem(symbol, scrollTarget)
             }
         }
 
         return when (input.homeMode) {
             HomeViewMode.FAVORITES -> hitTestFavorites(input, x, y)
             HomeViewMode.ALL_APPS -> hitTestAllApps(input, x, y)
-            HomeViewMode.SEARCH -> hitTestSearch(input, x, y)
         }
     }
 
@@ -1742,7 +1489,7 @@ class LayoutEngine {
                 if (notif.packageName != app.packageName) continue
                 if (shown >= MAX_INLINE_PER_APP) break
                 shown++
-                if (y in cursorY..(cursorY + inlineH) && x in m.dp(70f)..(m.width - m.dp(48f))) {
+                if (y in cursorY..(cursorY + inlineH) && x in m.dp(66f)..(m.width - m.dp(48f))) {
                     return HitTarget.InlineNotification(notif)
                 }
                 cursorY += inlineH
@@ -1764,9 +1511,9 @@ class LayoutEngine {
             for (notif in input.notifications) {
                 if (isPackageInFavorites(notif.packageName, input.favorites)) continue
                 if (otherCount >= MAX_OTHER_HOME_NOTIFS) break
-                if (otherCount == 0) cursorY += m.dp(10f)
+                if (otherCount == 0) cursorY += m.dp(NOTIF_SECTION_HEADER_DP)
                 otherCount++
-                val cardH = m.dp(58f)
+                val cardH = m.dp(OTHER_NOTIF_CARD_HEIGHT_DP)
                 if (y in cursorY..(cursorY + cardH) && x in m.dp(18f)..(m.width - m.dp(54f))) {
                     return HitTarget.InlineNotification(notif)
                 }
@@ -1794,38 +1541,6 @@ class LayoutEngine {
                 return HitTarget.AppFavoriteToggle(app)
             }
             return HitTarget.AppRow(idx, app, isFavoriteList = false)
-        }
-        return HitTarget.None
-    }
-
-    private fun hitTestSearch(input: SceneInput, x: Float, y: Float): HitTarget {
-        val m = input.metrics
-        val searchX = m.dp(18f)
-        val searchW = m.width - m.dp(36f)
-        val searchH = m.dp(SEARCH_PILL_HEIGHT_DP)
-        val searchY = searchPillTopY(m)
-        if (x in searchX..(searchX + searchW) && y in searchY..(searchY + searchH)) {
-            if (input.searchQuery.isNotEmpty()) {
-                val clearX = searchX + searchW - m.dp(48f)
-                if (x >= clearX) return HitTarget.ClearSearchButton
-            }
-            return HitTarget.SearchPill
-        }
-
-        val listTop = searchListTopY(m, input.mathResult != null)
-        val listBottom = searchListBottomY(m)
-        if (y in listTop..listBottom && input.filteredApps.isNotEmpty()) {
-            val idx = floor((y - listTop + input.scrollOffsetPx) / m.dp(ROW_HEIGHT_DP)).toInt()
-            if (idx in input.filteredApps.indices) {
-                val app = input.filteredApps[idx]
-                val rowLeft = m.dp(16f)
-                val rowW = m.width - m.dp(32f)
-                val starX = rowLeft + rowW - m.dp(42f)
-                if (x >= starX) {
-                    return HitTarget.AppFavoriteToggle(app)
-                }
-                return HitTarget.AppRow(idx, app, isFavoriteList = false)
-            }
         }
         return HitTarget.None
     }
@@ -1890,13 +1605,14 @@ class LayoutEngine {
             var other = 0
             for (notif in input.notifications) {
                 if (!isPackageInFavorites(notif.packageName, input.favorites) && other < MAX_OTHER_HOME_NOTIFS) {
-                    if (other == 0) h += m.dp(10f)
+                    if (other == 0) h += m.dp(NOTIF_SECTION_HEADER_DP)
                     other++
-                    h += m.dp(58f)
+                    h += m.dp(OTHER_NOTIF_CARD_HEIGHT_DP)
                 }
             }
         }
-        return h
+        val viewportH = (favoritesBottomY(m) - favoritesTopY(m)).coerceAtLeast(1f)
+        return max(h + m.dp(MIN_SCROLL_OVERSHOOT_DP), viewportH + m.dp(MIN_SCROLL_OVERSHOOT_DP))
     }
 
     private fun computePopupHeight(input: SceneInput): Float {
@@ -1942,57 +1658,66 @@ class LayoutEngine {
         return floor(available / unit).toInt().coerceIn(0, 5)
     }
 
-    private fun favoritesTopY(m: Metrics): Float = m.topInset + m.dp(108f)
-    private fun favoritesBottomY(m: Metrics): Float = searchFabTopY(m) - m.dp(12f)
-    private fun allAppsTopY(m: Metrics): Float = m.topInset + m.dp(64f)
-    private fun allAppsBottomY(m: Metrics): Float = searchFabTopY(m) - m.dp(12f)
-
-    private fun searchPillTopY(m: Metrics): Float {
-        val bottomPad = max(m.bottomInset, m.imeInset)
-        return m.height - bottomPad - m.dp(SEARCH_PILL_HEIGHT_DP + 14f)
+    private fun settingsReveal(input: SceneInput): Float {
+        val m = input.metrics
+        return ((input.scrollOffsetPx - m.dp(16f)) / m.dp(48f)).coerceIn(0f, 1f)
     }
 
-    private fun searchListTopY(m: Metrics, hasMath: Boolean): Float =
-        m.topInset + m.dp(if (hasMath) 128f else 64f)
+    private fun settingsIconTopY(m: Metrics): Float = m.height - m.bottomInset - m.dp(18f + SETTINGS_ICON_DP)
 
-    private fun searchListBottomY(m: Metrics): Float = searchPillTopY(m) - m.dp(10f)
-
-    private fun homeSwitchLeftX(m: Metrics): Float = m.dp(18f)
-    private fun homeSwitchTopY(m: Metrics): Float = searchFabTopY(m)
-    private fun updatePillLeftX(m: Metrics): Float = m.dp(100f)
-    private fun updatePillTopY(m: Metrics): Float = searchFabTopY(m)
-
-    private fun searchFabLeftX(m: Metrics): Float = m.width - m.dp(108f)
-    private fun searchFabTopY(m: Metrics): Float = m.height - m.bottomInset - m.dp(58f)
+    private fun favoritesTopY(m: Metrics): Float = m.topInset + m.dp(104f)
+    private fun favoritesBottomY(m: Metrics): Float = m.height - m.bottomInset - m.dp(18f)
+    private fun allAppsTopY(m: Metrics): Float = m.topInset + m.dp(64f)
+    private fun allAppsBottomY(m: Metrics): Float = m.height - m.bottomInset - m.dp(18f)
 
     private fun waveRailTopY(m: Metrics): Float = m.topInset + m.dp(88f)
     private fun waveRailHeight(m: Metrics): Float =
-        (searchFabTopY(m) - m.dp(20f) - waveRailTopY(m)).coerceAtLeast(m.dp(180f))
+        (m.height - m.bottomInset - m.dp(24f) - waveRailTopY(m)).coerceAtLeast(m.dp(180f))
 
-    private val reusableScrim = FloatArray(4)
     private val reusablePopupScrim = FloatArray(4)
     private val reusableFavBg = FloatArray(4)
 
     companion object {
         const val ROW_HEIGHT_DP = 56f
-        const val INLINE_NOTIF_HEIGHT_DP = 40f
-        private const val SEARCH_PILL_HEIGHT_DP = 50f
+        const val INLINE_NOTIF_HEIGHT_DP = 44f
+        private const val OTHER_NOTIF_CARD_HEIGHT_DP = 60f
+        private const val NOTIF_SECTION_HEADER_DP = 26f
+        private const val MIN_SCROLL_OVERSHOOT_DP = 92f
+        private const val LOCK_ICON_DP = 30f
+        private const val SETTINGS_ICON_DP = 34f
         private const val NOTIF_CARD_HEIGHT_DP = 74f
         private const val NOTIF_CARD_GAP_DP = 10f
         private const val POPUP_ROW_DP = 50f
         private const val PERM_CARD_HEIGHT_DP = 104f
         private const val MAX_INLINE_PER_APP = 2
-        private const val MAX_OTHER_HOME_NOTIFS = 2
+        private const val MAX_OTHER_HOME_NOTIFS = 8
         const val WAVE_SYMBOLS = "★ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
         private val TRANSPARENT = floatArrayOf(0f, 0f, 0f, 0f)
-        private val CARBON_INK = floatArrayOf(0.07f, 0.07f, 0.06f, 1.0f)
         private val RAIL_BG = floatArrayOf(0.08f, 0.08f, 0.07f, 0.82f)
         private val POPUP_CARD_BG = floatArrayOf(0.09f, 0.09f, 0.08f, 0.98f)
         private val POPUP_ROW_BG = floatArrayOf(0.16f, 0.15f, 0.13f, 0.96f)
         private val POPUP_BORDER = floatArrayOf(0.95f, 0.93f, 0.89f, 0.20f)
 
         private fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t
+
+        fun focalLensWeight(centerY: Float, focusY: Float, viewportH: Float): Float {
+            val sigma = (viewportH * 0.22f).coerceAtLeast(1f)
+            val dist = centerY - focusY
+            return exp(-(dist * dist) / (2f * sigma * sigma))
+        }
+
+        fun favoriteRowScale(
+            centerY: Float,
+            focusY: Float,
+            viewportH: Float,
+            scrollEnergy: Float
+        ): Float {
+            val e = scrollEnergy.coerceIn(0f, 1f)
+            if (e <= 0.001f) return 1f
+            val lens = focalLensWeight(centerY, focusY, viewportH)
+            return 1f + (0.085f * lens - 0.035f * (1f - lens)) * e
+        }
 
         fun wavePeakFactor(
             itemCenterY: Float,

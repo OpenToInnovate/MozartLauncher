@@ -40,6 +40,27 @@ class RenderBatch(
     private var overlayTextCount = 0
     private var inOverlay = false
 
+    private var kineticProgram = 0
+    private var kineticVao = 0
+    private var kineticViewportLoc = -1
+    private var kineticScrollPhaseLoc = -1
+    private var kineticScrollEnergyLoc = -1
+    private var kineticScrollDirLoc = -1
+    private var kineticFocusYLoc = -1
+    private var kineticUnlockLoc = -1
+    private var kineticNotifHeatLoc = -1
+    private var kineticAccentLoc = -1
+
+    private var kfScrollPhase = 0f
+    private var kfScrollEnergy = 0f
+    private var kfScrollDir = 0f
+    private var kfFocusY = 0.38f
+    private var kfUnlock = 1f
+    private var kfNotifHeat = 0f
+    private var kfAccentR = 0.89f
+    private var kfAccentG = 0.71f
+    private var kfAccentB = 0.46f
+
     private var sdfProgram = 0
     private var sdfViewportLoc = -1
     private var sdfVao = 0
@@ -54,6 +75,16 @@ class RenderBatch(
     private var unitQuadVbo = 0
 
     fun initGl() {
+        kineticProgram = Shaders.compileProgram(Shaders.KINETIC_FIELD_VERTEX, Shaders.KINETIC_FIELD_FRAGMENT)
+        kineticViewportLoc = GLES30.glGetUniformLocation(kineticProgram, "uViewport")
+        kineticScrollPhaseLoc = GLES30.glGetUniformLocation(kineticProgram, "uScrollPhase")
+        kineticScrollEnergyLoc = GLES30.glGetUniformLocation(kineticProgram, "uScrollEnergy")
+        kineticScrollDirLoc = GLES30.glGetUniformLocation(kineticProgram, "uScrollDir")
+        kineticFocusYLoc = GLES30.glGetUniformLocation(kineticProgram, "uFocusY")
+        kineticUnlockLoc = GLES30.glGetUniformLocation(kineticProgram, "uUnlock")
+        kineticNotifHeatLoc = GLES30.glGetUniformLocation(kineticProgram, "uNotifHeat")
+        kineticAccentLoc = GLES30.glGetUniformLocation(kineticProgram, "uAccent")
+
         sdfProgram = Shaders.compileProgram(Shaders.SDF_RECT_VERTEX, Shaders.SDF_RECT_FRAGMENT)
         sdfViewportLoc = GLES30.glGetUniformLocation(sdfProgram, "uViewport")
 
@@ -97,16 +128,43 @@ class RenderBatch(
             GLES30.GL_STREAM_DRAW
         )
 
-        val vaos = IntArray(2)
-        GLES30.glGenVertexArrays(2, vaos, 0)
+        val vaos = IntArray(3)
+        GLES30.glGenVertexArrays(3, vaos, 0)
         sdfVao = vaos[0]
         quadVao = vaos[1]
+        kineticVao = vaos[2]
 
         configureInstancedVao(sdfVao, sdfInstanceVbo)
         configureInstancedVao(quadVao, quadInstanceVbo)
 
+        GLES30.glBindVertexArray(kineticVao)
+        GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, unitQuadVbo)
+        GLES30.glEnableVertexAttribArray(0)
+        GLES30.glVertexAttribPointer(0, 2, GLES30.GL_FLOAT, false, 8, 0)
+        GLES30.glVertexAttribDivisor(0, 0)
+
         GLES30.glBindVertexArray(0)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, 0)
+    }
+
+    fun setKineticField(
+        scrollPhase: Float,
+        scrollEnergy: Float,
+        scrollDir: Float,
+        focusY: Float,
+        unlock: Float,
+        notifHeat: Float,
+        accent: FloatArray
+    ) {
+        kfScrollPhase = scrollPhase
+        kfScrollEnergy = scrollEnergy
+        kfScrollDir = scrollDir
+        kfFocusY = focusY
+        kfUnlock = unlock
+        kfNotifHeat = notifHeat
+        kfAccentR = accent[0]
+        kfAccentG = accent[1]
+        kfAccentB = accent[2]
     }
 
     private fun configureInstancedVao(vao: Int, instanceVbo: Int) {
@@ -158,7 +216,8 @@ class RenderBatch(
         fillColor: FloatArray,
         fillAlphaScale: Float = 1f,
         borderColor: FloatArray = TRANSPARENT,
-        borderAlphaScale: Float = 1f
+        borderAlphaScale: Float = 1f,
+        mode: Float = 0f
     ) {
         if (w <= 0f || h <= 0f) return
         val floats: FloatArray
@@ -180,7 +239,7 @@ class RenderBatch(
         floats[o + 4] = cornerRadius
         floats[o + 5] = borderWidth
         floats[o + 6] = shadowSoftness
-        floats[o + 7] = 0f
+        floats[o + 7] = mode
         floats[o + 8] = fillColor[0]
         floats[o + 9] = fillColor[1]
         floats[o + 10] = fillColor[2]
@@ -281,6 +340,20 @@ class RenderBatch(
 
     fun flush(viewportWidth: Float, viewportHeight: Float, iconTextureId: Int, textTextureId: Int) {
         if (sdfProgram == 0 || quadProgram == 0) return
+
+        if (kineticProgram != 0) {
+            GLES30.glUseProgram(kineticProgram)
+            GLES30.glUniform2f(kineticViewportLoc, viewportWidth, viewportHeight)
+            GLES30.glUniform1f(kineticScrollPhaseLoc, kfScrollPhase)
+            GLES30.glUniform1f(kineticScrollEnergyLoc, kfScrollEnergy)
+            GLES30.glUniform1f(kineticScrollDirLoc, kfScrollDir)
+            GLES30.glUniform1f(kineticFocusYLoc, kfFocusY)
+            GLES30.glUniform1f(kineticUnlockLoc, kfUnlock)
+            GLES30.glUniform1f(kineticNotifHeatLoc, kfNotifHeat)
+            GLES30.glUniform3f(kineticAccentLoc, kfAccentR, kfAccentG, kfAccentB)
+            GLES30.glBindVertexArray(kineticVao)
+            GLES30.glDrawArrays(GLES30.GL_TRIANGLE_STRIP, 0, 4)
+        }
 
         // Base layer
         flushLayer(
@@ -395,16 +468,18 @@ class RenderBatch(
     }
 
     fun releaseGl() {
-        val programs = intArrayOf(sdfProgram, quadProgram)
+        val programs = intArrayOf(kineticProgram, sdfProgram, quadProgram)
         for (p in programs) {
             if (p != 0) GLES30.glDeleteProgram(p)
         }
-        val vaos = intArrayOf(sdfVao, quadVao)
-        GLES30.glDeleteVertexArrays(2, vaos, 0)
+        val vaos = intArrayOf(sdfVao, quadVao, kineticVao)
+        GLES30.glDeleteVertexArrays(3, vaos, 0)
         val vbos = intArrayOf(unitQuadVbo, sdfInstanceVbo, quadInstanceVbo)
         GLES30.glDeleteBuffers(3, vbos, 0)
+        kineticProgram = 0
         sdfProgram = 0
         quadProgram = 0
+        kineticVao = 0
         sdfVao = 0
         quadVao = 0
         unitQuadVbo = 0

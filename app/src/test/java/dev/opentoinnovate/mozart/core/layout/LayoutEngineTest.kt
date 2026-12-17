@@ -16,6 +16,7 @@ class LayoutEngineTest {
 
     private class RecordingSink : LayoutEngine.RenderSink {
         val rects = ArrayList<String>()
+        val rectModes = ArrayList<Float>()
         val icons = ArrayList<String>()
         val texts = ArrayList<String>()
         var overlayStarted = false
@@ -36,9 +37,11 @@ class LayoutEngineTest {
             fillColor: FloatArray,
             fillAlphaScale: Float,
             borderColor: FloatArray,
-            borderAlphaScale: Float
+            borderAlphaScale: Float,
+            mode: Float
         ) {
             rects.add("rect($x,$y,$w,$h)")
+            rectModes.add(mode)
         }
 
         override fun drawIcon(
@@ -98,6 +101,10 @@ class LayoutEngineTest {
         favorites: List<AppEntry> = apps.take(4),
         notifications: List<NotificationItem> = emptyList(),
         unlockProgress: Float = 1f,
+        scrollOffsetPx: Float = 0f,
+        scrollEnergy: Float = 0f,
+        scrollDir: Float = 0f,
+        focusYNorm: Float = 0.38f,
         showDiagnostics: Boolean = false,
         notificationAccessGranted: Boolean = true
     ) = LayoutEngine.SceneInput(
@@ -108,11 +115,10 @@ class LayoutEngineTest {
         apps = apps,
         favorites = favorites,
         favoriteIds = favorites.mapTo(HashSet()) { it.id },
-        filteredApps = apps,
         notifications = notifications,
         notificationAccessGranted = notificationAccessGranted,
         unlockProgress = unlockProgress,
-        scrollOffsetPx = 0f,
+        scrollOffsetPx = scrollOffsetPx,
         pressedAppId = null,
         pressProgress = 0f,
         waveSymbol = null,
@@ -122,13 +128,13 @@ class LayoutEngineTest {
         popupIsFavorite = false,
         popupShortcuts = emptyList(),
         popupProgress = 0f,
-        searchQuery = "",
-        mathResult = null,
-        isSearchFocused = false,
         showDiagnostics = showDiagnostics,
         telemetry = MotionTelemetry(isIdle = true, fps = 0, renderedFrames = 1, lastFrameMicros = 200),
         nowMillis = 10_000L,
-        notifSwipeOffsetForKey = { 0f }
+        notifSwipeOffsetForKey = { 0f },
+        scrollEnergy = scrollEnergy,
+        scrollDir = scrollDir,
+        focusYNorm = focusYNorm
     )
 
     @Test
@@ -150,7 +156,7 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun favoritesHomeRendersInlineNotificationsUnderPinnedApp() {
+    fun favoritesHomeIsFramelessAndUsesSpecularGlassForNotifications() {
         val apps = sampleApps(6)
         val favs = listOf(apps[0], apps[1])
         val notifs = listOf(
@@ -164,8 +170,12 @@ class LayoutEngineTest {
         assertEquals(listOf(apps[0].id, apps[1].id), sink.icons)
         assertTrue(sink.texts.any { it.contains("Alice") })
         assertTrue(sink.texts.contains("On my way!"))
+        // Frameless favorites: only lock icon (mode 2), inline notif glass (mode 1), inline bar (0), and clock accent bar (0)
+        assertTrue(sink.rectModes.contains(1f))
+        assertTrue(sink.rectModes.contains(2f))
+        assertFalse(sink.rects.any { it.contains("${metrics.width - metrics.dp(66f)}") })
 
-        val inlineY = metrics.topInset + metrics.dp(108f + LayoutEngine.ROW_HEIGHT_DP + 15f)
+        val inlineY = metrics.topInset + metrics.dp(104f + LayoutEngine.ROW_HEIGHT_DP + 18f)
         val hit = engine.hitTest(input, 400f, inlineY)
         assertTrue(hit is LayoutEngine.HitTarget.InlineNotification)
     }
@@ -233,31 +243,48 @@ class LayoutEngineTest {
     }
 
     @Test
-    fun bottomLeftHomeSwitchPillHitTestsCleanlyWithoutOverlappingSearchFab() {
-        val sink = RecordingSink()
-        val input = baseInput(mode = HomeViewMode.FAVORITES)
-        engine.emitScene(input, sink)
+    fun lockIconReplacesTextPillsAndSettingsGearRevealsOnlyOnScroll() {
+        val apps = sampleApps(6)
+        val favs = listOf(apps[0], apps[1])
+        val idleInput = baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = favs)
+        val idleSink = RecordingSink()
+        engine.emitScene(idleInput, idleSink)
 
-        assertTrue(sink.texts.contains("Home"))
-        assertTrue(sink.texts.contains("Update"))
-        assertTrue(sink.texts.contains("Search"))
+        // No Search, Home, Update, or text "Lock" buttons on Home
+        assertFalse(idleSink.texts.contains("Search"))
+        assertFalse(idleSink.texts.contains("Home"))
+        assertFalse(idleSink.texts.contains("Update"))
+        assertFalse(idleSink.texts.contains("Lock"))
+        assertTrue(idleSink.rectModes.contains(2f))
+        assertFalse(idleSink.rectModes.contains(3f))
 
-        val y = metrics.height - metrics.bottomInset - metrics.dp(36f)
-        assertEquals(
-            LayoutEngine.HitTarget.SwitchHomePill,
-            engine.hitTest(input, metrics.dp(50f), y)
-        )
-        assertEquals(
-            LayoutEngine.HitTarget.UpdatePill,
-            engine.hitTest(input, metrics.dp(138f), y)
-        )
-        assertEquals(
-            LayoutEngine.HitTarget.SearchFab,
-            engine.hitTest(input, metrics.width - metrics.dp(60f), y)
-        )
+        // Lock SDF icon hit-tests cleanly at top-right
+        val lockHitX = metrics.width - metrics.dp(33f)
+        val lockHitY = metrics.topInset + metrics.dp(31f)
+        assertEquals(LayoutEngine.HitTarget.LockButton, engine.hitTest(idleInput, lockHitX, lockHitY))
 
-        val updateSink = RecordingSink()
-        engine.emitScene(input.copy(hasAvailableUpdate = true), updateSink)
-        assertTrue(updateSink.texts.contains("Update •"))
+        // Settings gear is NOT hittable at rest at top of Favorites
+        val gearX = metrics.dp(35f)
+        val gearY = metrics.height - metrics.bottomInset - metrics.dp(35f)
+        assertFalse(engine.hitTest(idleInput, gearX, gearY) is LayoutEngine.HitTarget.SettingsIcon)
+
+        // Even with 2 favorites, Home allows smooth downward scroll to reveal Settings
+        assertTrue(engine.maxScrollPx(idleInput) >= metrics.dp(80f))
+
+        // Scrolled down: SDF Settings gear icon (mode 3) renders and hit-tests in bottom-left corner
+        val scrolledInput = idleInput.copy(scrollOffsetPx = metrics.dp(80f))
+        val scrolledSink = RecordingSink()
+        engine.emitScene(scrolledInput, scrolledSink)
+        assertTrue(scrolledSink.rectModes.contains(3f))
+        assertEquals(LayoutEngine.HitTarget.SettingsIcon, engine.hitTest(scrolledInput, gearX, gearY))
+    }
+
+    @Test
+    fun kineticScrollLensGentlyZoomsFocusedRowAndResetsAtIdle() {
+        assertEquals(1.0f, LayoutEngine.favoriteRowScale(600f, 600f, 1500f, 0f), 1e-4f)
+        val focusedScale = LayoutEngine.favoriteRowScale(600f, 600f, 1500f, 1f)
+        val offFocusScale = LayoutEngine.favoriteRowScale(1400f, 600f, 1500f, 1f)
+        assertTrue("Focused row should gently zoom in ($focusedScale)", focusedScale > 1.0f && focusedScale <= 1.12f)
+        assertTrue("Distant row should gently recede ($offFocusScale)", offFocusScale < 1.0f && offFocusScale >= 0.95f)
     }
 }

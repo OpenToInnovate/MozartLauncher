@@ -35,8 +35,7 @@ data class ClockSnapshot(
 
 enum class HomeViewMode {
     FAVORITES,
-    ALL_APPS,
-    SEARCH
+    ALL_APPS
 }
 
 data class MotionTelemetry(

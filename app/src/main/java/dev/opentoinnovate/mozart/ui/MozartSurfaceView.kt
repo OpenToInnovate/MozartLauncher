@@ -32,13 +32,9 @@ class MozartSurfaceView(
         fun onOpenAppPopup(app: AppEntry)
         fun onOpenAppInfo(app: AppEntry)
         fun onUninstallApp(app: AppEntry)
-        fun onFocusSearch()
-        fun onExitSearch()
-        fun onClearSearch()
         fun onRequestNotificationAccess()
         fun onOpenSelfAppInfo()
-        fun onOpenHomeSettings()
-        fun onOpenUpdater()
+        fun onOpenSettings()
         fun onOpenNotification(item: NotificationItem)
         fun onUnlockRequested()
     }
@@ -78,11 +74,6 @@ class MozartSurfaceView(
                 longPressTriggered = true
                 performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 callbacks.onOpenAppPopup(t.app)
-            }
-            LayoutEngine.HitTarget.SwitchHomePill -> {
-                longPressTriggered = true
-                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                callbacks.onOpenSelfAppInfo()
             }
             else -> Unit
         }
@@ -140,9 +131,6 @@ class MozartSurfaceView(
                         renderer.requestFrame()
                     }
                     is LayoutEngine.HitTarget.LockClock -> {
-                        postDelayed(longPressRunnable, longPressTimeout)
-                    }
-                    LayoutEngine.HitTarget.SwitchHomePill -> {
                         postDelayed(longPressRunnable, longPressTimeout)
                     }
                     else -> Unit
@@ -215,7 +203,7 @@ class MozartSurfaceView(
                         renderer.requestFrame()
                     }
                     GestureMode.LIST_SCROLL -> {
-                        renderer.postToRenderThread { scene.dragScrollBy(-stepY) }
+                        renderer.postToRenderThread { scene.dragScrollBy(-stepY, y) }
                         renderer.requestFrame()
                     }
                     GestureMode.NOTIF_SWIPE -> {
@@ -305,25 +293,17 @@ class MozartSurfaceView(
                 renderer.requestFrame()
             }
             is LayoutEngine.HitTarget.InlineNotification -> callbacks.onOpenNotification(target.item)
-            LayoutEngine.HitTarget.SearchFab -> callbacks.onFocusSearch()
-            LayoutEngine.HitTarget.SearchPill -> callbacks.onFocusSearch()
-            LayoutEngine.HitTarget.ClearSearchButton -> callbacks.onClearSearch()
             LayoutEngine.HitTarget.FavoritesBackPill -> {
-                if (snapshot.homeMode == HomeViewMode.SEARCH) {
-                    callbacks.onExitSearch()
-                } else {
-                    renderer.postToRenderThread { scene.setHomeMode(HomeViewMode.FAVORITES) }
-                    renderer.requestFrame()
-                }
+                renderer.postToRenderThread { scene.setHomeMode(HomeViewMode.FAVORITES) }
+                renderer.requestFrame()
             }
             LayoutEngine.HitTarget.LockButton -> {
                 renderer.postToRenderThread { scene.animateUnlock(false) }
                 renderer.requestFrame()
             }
+            LayoutEngine.HitTarget.SettingsIcon -> callbacks.onOpenSettings()
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
             LayoutEngine.HitTarget.OpenSelfAppInfo -> callbacks.onOpenSelfAppInfo()
-            LayoutEngine.HitTarget.SwitchHomePill -> callbacks.onOpenHomeSettings()
-            LayoutEngine.HitTarget.UpdatePill -> callbacks.onOpenUpdater()
             is LayoutEngine.HitTarget.NotificationCard -> callbacks.onOpenNotification(target.item)
 
             // App Pop-Up Actions

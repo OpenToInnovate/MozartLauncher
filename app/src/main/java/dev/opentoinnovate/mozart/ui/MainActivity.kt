@@ -2,6 +2,7 @@ package dev.opentoinnovate.mozart.ui
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
@@ -9,19 +10,12 @@ import android.hardware.display.DisplayManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.Editable
-import android.text.InputType
-import android.text.TextWatcher
 import android.util.Log
 import android.view.Display
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.view.WindowInsetsController
-import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
@@ -45,14 +39,13 @@ class MainActivity : Activity() {
     private var scene: MozartGpuScene? = null
     private var renderer: EglSurfaceRenderer? = null
     private var surfaceView: MozartSurfaceView? = null
-    private var searchBridge: EditText? = null
     private var errorOverlay: TextView? = null
     private var appRepository: AppRepository? = null
     private var lockController: LockScreenController? = null
     private var favoritesPrefs: FavoritesPreferences? = null
+    private var activeSettingsDialog: AlertDialog? = null
 
     private var backInvokedCallback: Any? = null
-    private var lastFilteredTopApp: AppEntry? = null
     private var lastMinuteKey: Long = -1L
 
     private val notificationListener: (List<NotificationItem>) -> Unit = { items ->
@@ -106,7 +99,6 @@ class MainActivity : Activity() {
                 }
             },
             onScreenLocked = {
-                hideSearchIme()
                 createdRenderer.postToRenderThread { createdScene.setLockedImmediate(true) }
                 createdRenderer.requestFrame()
             },
@@ -122,12 +114,10 @@ class MainActivity : Activity() {
             renderer = createdRenderer,
             callbacks = object : MozartSurfaceView.Callbacks {
                 override fun onLaunchApp(app: AppEntry) {
-                    hideSearchIme()
                     appRepository?.launch(app.id)
                 }
 
                 override fun onLaunchShortcut(shortcut: AppShortcutItem) {
-                    hideSearchIme()
                     appRepository?.launchShortcut(shortcut)
                 }
 
@@ -150,22 +140,6 @@ class MainActivity : Activity() {
                     appRepository?.requestUninstall(app.packageName)
                 }
 
-                override fun onFocusSearch() {
-                    createdRenderer.postToRenderThread { createdScene.setHomeMode(HomeViewMode.SEARCH) }
-                    createdRenderer.requestFrame()
-                    focusSearchIme()
-                }
-
-                override fun onExitSearch() {
-                    exitSearchMode()
-                }
-
-                override fun onClearSearch() {
-                    searchBridge?.setText("")
-                    createdRenderer.postToRenderThread { createdScene.updateSearch("", true) }
-                    createdRenderer.requestFrame()
-                }
-
                 override fun onRequestNotificationAccess() {
                     MozartNotificationListener.openNotificationAccessSettings(this@MainActivity)
                 }
@@ -174,12 +148,8 @@ class MainActivity : Activity() {
                     appRepository?.openAppInfo(packageName)
                 }
 
-                override fun onOpenHomeSettings() {
-                    appRepository?.openHomeSettings()
-                }
-
-                override fun onOpenUpdater() {
-                    showUpdaterDialog()
+                override fun onOpenSettings() {
+                    showSettingsDialog()
                 }
 
                 override fun onOpenNotification(item: NotificationItem) {
@@ -207,51 +177,6 @@ class MainActivity : Activity() {
             }
         ).also { surfaceView = it }
 
-        val createdSearchBridge = EditText(this).apply {
-            alpha = 0f
-            setBackgroundColor(Color.TRANSPARENT)
-            setTextColor(Color.TRANSPARENT)
-            isCursorVisible = false
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) {
-                    val q = s?.toString().orEmpty()
-                    val focused = hasFocus()
-                    createdRenderer.postToRenderThread {
-                        if (q.isNotEmpty() || focused) {
-                            createdScene.updateSearch(q, focused)
-                        }
-                        lastFilteredTopApp = createdScene.latestHitTestInput?.filteredApps?.firstOrNull()
-                    }
-                    createdRenderer.requestFrame()
-                }
-            })
-            setOnEditorActionListener { _, actionId, _ ->
-                if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                    val topApp = createdScene.latestHitTestInput?.filteredApps?.firstOrNull() ?: lastFilteredTopApp
-                    if (topApp != null) {
-                        hideSearchIme()
-                        appRepository?.launch(topApp.id)
-                    }
-                    true
-                } else {
-                    false
-                }
-            }
-            setOnFocusChangeListener { _, focused ->
-                val curText = text?.toString().orEmpty()
-                createdRenderer.postToRenderThread {
-                    if (focused || curText.isNotEmpty()) {
-                        createdScene.updateSearch(curText, focused)
-                    }
-                }
-                createdRenderer.requestFrame()
-            }
-        }.also { searchBridge = it }
-
         val createdErrorOverlay = TextView(this).apply {
             visibility = View.GONE
             setBackgroundColor(Color.argb(235, 10, 12, 18))
@@ -267,10 +192,6 @@ class MainActivity : Activity() {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
-            )
-            addView(
-                createdSearchBridge,
-                FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM or Gravity.START)
             )
             addView(
                 createdErrorOverlay,
@@ -341,8 +262,6 @@ class MainActivity : Activity() {
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
-            hideSearchIme()
-            searchBridge?.setText("")
             val r = renderer ?: return
             val s = scene ?: return
             r.postToRenderThread {
@@ -361,6 +280,8 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         unregisterPredictiveBack()
+        activeSettingsDialog?.dismiss()
+        activeSettingsDialog = null
         NotificationStore.shared.removeListener(notificationListener)
         lockController?.stop()
         appRepository?.destroy()
@@ -368,16 +289,48 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
-    private fun showUpdaterDialog() {
-        try {
-            val intent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse("https://github.com/OpenToInnovate/MozartLauncher/releases/latest")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
-        } catch (_: Throwable) {
-            // No browser available
+    private fun showSettingsDialog() {
+        activeSettingsDialog?.dismiss()
+        val items = arrayOf(
+            "Default Home Launcher",
+            "Notification Access",
+            "App Info (Restricted Settings)",
+            "Check for Updates (GitHub)",
+            "Toggle FPS Telemetry HUD"
+        )
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Mozart Home Settings")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> appRepository?.openHomeSettings()
+                    1 -> MozartNotificationListener.openNotificationAccessSettings(this)
+                    2 -> appRepository?.openAppInfo(packageName)
+                    3 -> {
+                        try {
+                            val intent = Intent(
+                                Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/OpenToInnovate/MozartLauncher/releases/latest")
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            startActivity(intent)
+                        } catch (_: Throwable) {
+                            // No browser available
+                        }
+                    }
+                    4 -> {
+                        renderer?.postToRenderThread { scene?.toggleDiagnostics() }
+                        renderer?.requestFrame()
+                    }
+                }
+            }
+            .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (activeSettingsDialog === dialog) {
+                activeSettingsDialog = null
+            }
         }
+        dialog.show()
+        activeSettingsDialog = dialog
     }
 
     private fun handleBackAction(): Boolean {
@@ -387,40 +340,12 @@ class MainActivity : Activity() {
             renderer?.requestFrame()
             return true
         }
-        if (snapshot?.homeMode == HomeViewMode.SEARCH ||
-            searchBridge?.text?.isNotEmpty() == true ||
-            searchBridge?.hasFocus() == true
-        ) {
-            exitSearchMode()
-            return true
-        }
         if (snapshot?.homeMode == HomeViewMode.ALL_APPS) {
             renderer?.postToRenderThread { scene?.setHomeMode(HomeViewMode.FAVORITES) }
             renderer?.requestFrame()
             return true
         }
         return false
-    }
-
-    private fun exitSearchMode() {
-        hideSearchIme()
-        searchBridge?.setText("")
-        renderer?.postToRenderThread { scene?.setHomeMode(HomeViewMode.FAVORITES) }
-        renderer?.requestFrame()
-    }
-
-    private fun focusSearchIme() {
-        val sb = searchBridge ?: return
-        sb.requestFocus()
-        val imm = getSystemService(InputMethodManager::class.java)
-        imm?.showSoftInput(sb, InputMethodManager.SHOW_IMPLICIT)
-    }
-
-    private fun hideSearchIme() {
-        val sb = searchBridge ?: return
-        sb.clearFocus()
-        val imm = getSystemService(InputMethodManager::class.java)
-        imm?.hideSoftInputFromWindow(sb.windowToken, 0)
     }
 
     private fun setupInsetsListener(root: View) {
