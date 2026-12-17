@@ -239,6 +239,7 @@ class LayoutEngineTest {
         engine.emitScene(input, sink)
 
         assertTrue(sink.texts.contains("Home"))
+        assertTrue(sink.texts.contains("Update"))
         assertTrue(sink.texts.contains("Search"))
 
         val y = metrics.height - metrics.bottomInset - metrics.dp(36f)
@@ -247,8 +248,16 @@ class LayoutEngineTest {
             engine.hitTest(input, metrics.dp(50f), y)
         )
         assertEquals(
+            LayoutEngine.HitTarget.UpdatePill,
+            engine.hitTest(input, metrics.dp(138f), y)
+        )
+        assertEquals(
             LayoutEngine.HitTarget.SearchFab,
             engine.hitTest(input, metrics.width - metrics.dp(60f), y)
         )
+
+        val updateSink = RecordingSink()
+        engine.emitScene(input.copy(hasAvailableUpdate = true), updateSink)
+        assertTrue(updateSink.texts.contains("Update •"))
     }
 }

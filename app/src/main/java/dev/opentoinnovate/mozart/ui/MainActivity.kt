@@ -2,6 +2,7 @@ package dev.opentoinnovate.mozart.ui
 
 import android.app.Activity
 import android.app.ActivityOptions
+import android.app.AlertDialog
 import android.app.KeyguardManager
 import android.content.Intent
 import android.graphics.Color
@@ -32,12 +33,16 @@ import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import dev.opentoinnovate.mozart.core.state.FavoritesStore
 import dev.opentoinnovate.mozart.core.state.HomeViewMode
 import dev.opentoinnovate.mozart.core.state.NotificationItem
+import dev.opentoinnovate.mozart.core.update.RemoteBuildInfo
+import dev.opentoinnovate.mozart.core.update.UpdateInfoParser
 import dev.opentoinnovate.mozart.platform.apps.AppRepository
 import dev.opentoinnovate.mozart.platform.apps.FavoritesPreferences
 import dev.opentoinnovate.mozart.platform.lock.LockScreenController
 import dev.opentoinnovate.mozart.platform.notifications.MozartNotificationListener
 import dev.opentoinnovate.mozart.platform.notifications.NotificationStore
 import dev.opentoinnovate.mozart.platform.theme.DynamicThemeProvider
+import dev.opentoinnovate.mozart.platform.update.MozartUpdater
+import dev.opentoinnovate.mozart.platform.update.UpdateInstallReceiver
 
 class MainActivity : Activity() {
 
@@ -49,6 +54,10 @@ class MainActivity : Activity() {
     private var appRepository: AppRepository? = null
     private var lockController: LockScreenController? = null
     private var favoritesPrefs: FavoritesPreferences? = null
+    private var updater: MozartUpdater? = null
+    private var activeUpdateDialog: AlertDialog? = null
+    private var cachedRemoteBuild: RemoteBuildInfo? = null
+    private var lastSilentUpdateCheckMs: Long = 0L
 
     private var backInvokedCallback: Any? = null
     private var lastFilteredTopApp: AppEntry? = null
@@ -177,6 +186,10 @@ class MainActivity : Activity() {
                     appRepository?.openHomeSettings()
                 }
 
+                override fun onOpenUpdater() {
+                    showUpdaterDialog()
+                }
+
                 override fun onOpenNotification(item: NotificationItem) {
                     val pi = NotificationStore.shared.getContentIntent(item.key) ?: return
                     createdLockController.requestUnlock(this@MainActivity) {
@@ -295,6 +308,7 @@ class MainActivity : Activity() {
 
         NotificationStore.shared.addListener(notificationListener)
         createdLockController.start()
+        updater = MozartUpdater(this)
 
         appRepository = AppRepository(
             context = this,
@@ -331,6 +345,7 @@ class MainActivity : Activity() {
             }
         }
         r.requestFrame()
+        maybeCheckUpdatesInBackground()
     }
 
     override fun onNewIntent(intent: Intent?) {
@@ -357,10 +372,165 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         unregisterPredictiveBack()
         NotificationStore.shared.removeListener(notificationListener)
+        UpdateInstallReceiver.listener = null
+        activeUpdateDialog?.dismiss()
+        activeUpdateDialog = null
+        updater?.destroy()
         lockController?.stop()
         appRepository?.destroy()
         renderer?.release()
         super.onDestroy()
+    }
+
+    private fun maybeCheckUpdatesInBackground() {
+        val now = System.currentTimeMillis()
+        if (now - lastSilentUpdateCheckMs < UPDATE_CHECK_INTERVAL_MS) return
+        lastSilentUpdateCheckMs = now
+        val currentUpdater = updater ?: return
+        val (installedCode, _) = MozartUpdater.installedInfo(this)
+        currentUpdater.checkForUpdate { res ->
+            res.onSuccess { remote ->
+                cachedRemoteBuild = remote
+                val newer = UpdateInfoParser.isNewer(remote, installedCode)
+                if (newer) {
+                    renderer?.postToRenderThread { scene?.setHasAvailableUpdate(true) }
+                    renderer?.requestFrame()
+                }
+            }
+        }
+    }
+
+    private fun showUpdaterDialog() {
+        val currentUpdater = updater ?: return
+        val (installedCode, installedName) = MozartUpdater.installedInfo(this)
+
+        activeUpdateDialog?.dismiss()
+
+        val initialText = "Installed: v$installedName (code $installedCode)\n\n" +
+            "Checking latest GitHub release..."
+
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Mozart Updates")
+            .setMessage(initialText)
+            .setPositiveButton("Install Update", null)
+            .setNeutralButton("Switch Home") { _, _ ->
+                appRepository?.openHomeSettings()
+            }
+            .setNegativeButton("Close", null)
+            .create()
+
+        dialog.setOnDismissListener {
+            if (UpdateInstallReceiver.listener != null) {
+                UpdateInstallReceiver.listener = null
+            }
+            if (activeUpdateDialog === dialog) {
+                activeUpdateDialog = null
+            }
+        }
+
+        dialog.show()
+        activeUpdateDialog = dialog
+
+        val installBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+        installBtn?.isEnabled = false
+        var installing = false
+
+        fun bindAction(remote: RemoteBuildInfo) {
+            if (installing) return
+            val isNewer = UpdateInfoParser.isNewer(remote, installedCode)
+            val statusLine = if (isNewer) {
+                "Update available: v${remote.version}-b${remote.buildNumber} (code ${remote.versionCode}, ${remote.apkKb} KB)\nCommit: ${remote.commit}"
+            } else {
+                "You are on the latest build (remote v${remote.version}-b${remote.buildNumber}, code ${remote.versionCode})."
+            }
+            dialog.setMessage(
+                "Installed: v$installedName (code $installedCode)\n$statusLine\n\n" +
+                    "Uses Android PackageInstaller with SHA-256 verification and full error reporting."
+            )
+            installBtn?.text = if (isNewer) "Install v${remote.version}-b${remote.buildNumber}" else "Reinstall"
+            installBtn?.isEnabled = true
+
+            installBtn?.setOnClickListener {
+                if (!currentUpdater.canRequestPackageInstalls()) {
+                    dialog.setMessage(
+                        "Permission needed:\nAllow \"Install unknown apps\" for Mozart in the screen about to open, then tap Install again."
+                    )
+                    currentUpdater.openUnknownSourcesSettings()
+                    return@setOnClickListener
+                }
+
+                installing = true
+                installBtn.isEnabled = false
+                UpdateInstallReceiver.listener = { outcome ->
+                    runOnUiThread {
+                        if (!dialog.isShowing) return@runOnUiThread
+                        when (outcome) {
+                            UpdateInstallReceiver.InstallOutcome.PendingConfirmation -> {
+                                dialog.setMessage(
+                                    "Confirm the system update prompt.\n\nIf Android blocks replacing an active Home app, tap \"Switch Home\" below first."
+                                )
+                            }
+                            UpdateInstallReceiver.InstallOutcome.Success -> {
+                                installing = false
+                                dialog.setMessage("Update installed cleanly.")
+                                renderer?.postToRenderThread { scene?.setHasAvailableUpdate(false) }
+                                renderer?.requestFrame()
+                            }
+                            UpdateInstallReceiver.InstallOutcome.Canceled -> {
+                                installing = false
+                                dialog.setMessage("Update canceled by user or system prompt.")
+                                installBtn.isEnabled = true
+                            }
+                            is UpdateInstallReceiver.InstallOutcome.Failure -> {
+                                installing = false
+                                dialog.setMessage(
+                                    "Install failed (${outcome.statusName}, code ${outcome.statusCode}):\n${outcome.message}\n\n" +
+                                        "Tip: Tap \"Switch Home\" to step off Default Home temporarily, then retry."
+                                )
+                                installBtn.isEnabled = true
+                            }
+                        }
+                    }
+                }
+
+                currentUpdater.downloadAndInstall(
+                    info = remote,
+                    onProgress = { msg ->
+                        if (dialog.isShowing) dialog.setMessage(msg)
+                    },
+                    onError = { err ->
+                        installing = false
+                        if (dialog.isShowing) {
+                            dialog.setMessage("Download / session error:\n$err")
+                            installBtn.isEnabled = true
+                        }
+                    }
+                )
+            }
+        }
+
+        val cached = cachedRemoteBuild
+        if (cached != null) {
+            bindAction(cached)
+        }
+
+        currentUpdater.checkForUpdate { res ->
+            if (!dialog.isShowing) return@checkForUpdate
+            res.onSuccess { remote ->
+                cachedRemoteBuild = remote
+                val newer = UpdateInfoParser.isNewer(remote, installedCode)
+                renderer?.postToRenderThread { scene?.setHasAvailableUpdate(newer) }
+                renderer?.requestFrame()
+                bindAction(remote)
+            }.onFailure { err ->
+                if (cached == null) {
+                    dialog.setMessage(
+                        "Installed: v$installedName (code $installedCode)\n\n" +
+                            "Could not check GitHub Pages:\n${err.message ?: err.javaClass.simpleName}"
+                    )
+                }
+            }
+        }
     }
 
     private fun handleBackAction(): Boolean {
@@ -523,5 +693,6 @@ class MainActivity : Activity() {
 
     companion object {
         private const val TAG = "MozartMain"
+        private const val UPDATE_CHECK_INTERVAL_MS = 15 * 60 * 1000L
     }
 }

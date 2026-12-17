@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -62,6 +62,7 @@ jobs:
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
           "$AAPT2" dump badging "$APK_PATH" | head -n 3
           "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 29 "$APK_PATH"
+          "$APKSIGNER" verify --verbose --min-sdk-version 21 "$APK_PATH"
           rm -f "${{ runner.temp }}/mozart-release.jks"
 
       - name: Upload release APK artifact
@@ -91,6 +92,9 @@ jobs:
           APK_BYTES=$(wc -c < "_site/${VERSIONED_APK}" | tr -d ' ')
           APK_KB=$(awk "BEGIN { printf \"%.0f\", $APK_BYTES / 1024 }")
           APK_MB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
+          APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
+          printf '%s  %s\n' "$APK_SHA256" "$VERSIONED_APK" > _site/SHA256SUMS.txt
+          RELEASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/v0.1.0-b${GITHUB_RUN_NUMBER}/${VERSIONED_APK}"
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           cat > _site/build-info.json <<EOF
@@ -104,10 +108,33 @@ jobs:
             "apkBytes": $APK_BYTES,
             "apkKb": $APK_KB,
             "apkSizeMb": "$APK_MB",
+            "apkSha256": "$APK_SHA256",
+            "releaseUrl": "$RELEASE_URL",
             "signedRelease": true
           }
           EOF
           ls -lh _site/
+
+      - name: Publish GitHub Release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v0.1.0-b${GITHUB_RUN_NUMBER}"
+          VERSIONED_APK="MozartLauncher-v0.1.0-b${GITHUB_RUN_NUMBER}.apk"
+          APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" \
+            "_site/${VERSIONED_APK}" \
+            "_site/SHA256SUMS.txt" \
+            --latest \
+            --target "$GITHUB_SHA" \
+            --title "MozartLauncher ${TAG}" \
+            --notes "Signed release build **${TAG}** (\`versionCode=$((100 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
+
+          - **SHA-256:** \`${APK_SHA256}\`
+          - **Schemes:** APK Signature V1 + V2 + V3 verified
+          - **Obtainium:** Add \`https://github.com/${GITHUB_REPOSITORY}\` to track releases automatically."
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

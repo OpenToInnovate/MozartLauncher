@@ -69,6 +69,7 @@ class LayoutEngine {
 
         data object LockButton : HitTarget
         data object SwitchHomePill : HitTarget
+        data object UpdatePill : HitTarget
         data object FavoritesBackPill : HitTarget
         data class AppRow(val index: Int, val app: AppEntry, val isFavoriteList: Boolean) : HitTarget
         data class AppFavoriteToggle(val app: AppEntry) : HitTarget
@@ -126,7 +127,8 @@ class LayoutEngine {
         val showDiagnostics: Boolean,
         val telemetry: MotionTelemetry,
         val nowMillis: Long,
-        val notifSwipeOffsetForKey: (String) -> Float
+        val notifSwipeOffsetForKey: (String) -> Float,
+        val hasAvailableUpdate: Boolean = false
     )
 
     fun maxScrollPx(input: SceneInput): Float {
@@ -355,6 +357,7 @@ class LayoutEngine {
 
         if (input.homeMode != HomeViewMode.SEARCH) {
             emitHomeSwitchPill(input, alpha, shiftY, sink)
+            emitUpdatePill(input, alpha, shiftY, sink)
         }
 
         if (input.homeMode != HomeViewMode.SEARCH && input.apps.isNotEmpty()) {
@@ -1041,6 +1044,45 @@ class LayoutEngine {
         )
     }
 
+    private fun emitUpdatePill(
+        input: SceneInput,
+        alpha: Float,
+        shiftY: Float,
+        sink: RenderSink
+    ) {
+        val m = input.metrics
+        val p = input.palette
+        val pillW = m.dp(82f)
+        val pillH = m.dp(42f)
+        val pillX = updatePillLeftX(m)
+        val pillY = updatePillTopY(m) + shiftY
+        val hasUpdate = input.hasAvailableUpdate
+
+        sink.drawRect(
+            x = pillX,
+            y = pillY,
+            w = pillW,
+            h = pillH,
+            cornerRadius = pillH * 0.5f,
+            borderWidth = m.dp(1f),
+            shadowSoftness = m.dp(10f),
+            fillColor = if (hasUpdate) p.glassElevated else p.glassSurface,
+            fillAlphaScale = alpha,
+            borderColor = if (hasUpdate) p.accent else p.hairlineBorder,
+            borderAlphaScale = if (hasUpdate) alpha * 0.65f else alpha
+        )
+        sink.drawText(
+            text = if (hasUpdate) "Update •" else "Update",
+            x = pillX + pillW * 0.5f,
+            y = pillY + m.dp(12.5f),
+            sizePx = m.dp(13f),
+            color = if (hasUpdate) p.accent else p.textSecondary,
+            alphaScale = alpha,
+            bold = true,
+            alignCenterX = pillX + pillW * 0.5f
+        )
+    }
+
     private fun emitSearchFab(
         input: SceneInput,
         alpha: Float,
@@ -1557,6 +1599,14 @@ class LayoutEngine {
                 return HitTarget.SwitchHomePill
             }
 
+            val updW = m.dp(82f)
+            val updH = m.dp(42f)
+            val updX = updatePillLeftX(m)
+            val updY = updatePillTopY(m)
+            if (x in updX..(updX + updW) && y in updY..(updY + updH)) {
+                return HitTarget.UpdatePill
+            }
+
             val fabW = m.dp(88f)
             val fabH = m.dp(42f)
             val fabX = searchFabLeftX(m)
@@ -1849,6 +1899,8 @@ class LayoutEngine {
 
     private fun homeSwitchLeftX(m: Metrics): Float = m.dp(18f)
     private fun homeSwitchTopY(m: Metrics): Float = searchFabTopY(m)
+    private fun updatePillLeftX(m: Metrics): Float = m.dp(100f)
+    private fun updatePillTopY(m: Metrics): Float = searchFabTopY(m)
 
     private fun searchFabLeftX(m: Metrics): Float = m.width - m.dp(108f)
     private fun searchFabTopY(m: Metrics): Float = m.height - m.bottomInset - m.dp(58f)

@@ -5,57 +5,19 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Main Airedale Terrier side-profile head & arched neck (burnished tan) -->
+    <!-- 2-color show-dog Airedale Terrier side profile (#EFECE6 warm alabaster on #0B0C0E charcoal) -->
     <path
-        android:fillColor="#E2AD6F"
-        android:pathData="M39,29.8 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
+        android:fillColor="#EFECE6"
+        android:pathData="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z" />
 
-    <!-- Classic Airedale dark grizzle nape saddle -->
+    <!-- V-ear groove, oblique terrier eye, and nose separation in background tone (#0B0C0E) -->
     <path
-        android:fillColor="#232936"
-        android:pathData="M39,29.8 C41.8,36 42.4,51 42.6,64 C42.8,71 43.6,76.2 45.2,80.2 C40.2,80 35.2,78.4 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
-
-    <!-- Crisp platinum rim outline -->
+        android:fillColor="#0B0C0E"
+        android:pathData="M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2 L38.1,27.6 C40.1,32.1 42.6,36.8 45.6,39.8 C46.1,40.3 46.6,40.2 46.9,39.6 C48.8,35.4 48.4,30 46.4,26.8 Z" />
     <path
-        android:pathData="M39,29.8 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z"
-        android:strokeColor="#D2F5F8FC"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round"
-        android:strokeWidth="1.25" />
-
-    <!-- Folded V-ear crease shadow & rich terrier tan ear -->
+        android:fillColor="#0B0C0E"
+        android:pathData="M57.4,32.2 C59,31.2 61.2,31.4 62.2,32.6 C61,33.6 58.8,33.6 57.4,32.2 Z" />
     <path
-        android:fillColor="#0A0E16"
-        android:pathData="M38.8,29.8 C42.6,27.6 48.2,28 51.4,31 C52.4,35.2 52.2,42.4 49.4,48.2 C48.6,49.7 46.8,49.8 45.6,48.6 C42.2,44.6 39.4,38.4 37.4,32.6 C36.9,31.2 37.6,30.3 38.8,29.8 Z" />
-    <path
-        android:fillColor="#BD7E42"
-        android:pathData="M39.4,30.6 C42.6,28.6 47.6,29 50.4,31.6 C51.4,35.6 51,42 48.4,47.2 C47.9,48.1 46.9,48.1 46.2,47.4 C43.1,43.8 40.4,38.2 38.7,32.8 C38.4,31.8 38.7,31 39.4,30.6 Z" />
-
-    <!-- Squared obsidian nose -->
-    <path
-        android:fillColor="#0B0F17"
-        android:pathData="M77.4,33.8 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 C77.2,42.4 76.2,40.2 76.4,37 C76.5,35.2 76.9,34.2 77.4,33.8 Z" />
-
-    <!-- Subtle mouth/beard furnishing line -->
-    <path
-        android:fillColor="#8C8D5E2E"
-        android:pathData="M64.5,43.6 L77.6,44 L77.6,45.2 L64.5,44.8 Z" />
-
-    <!-- Keen almond eye & bright catchlight -->
-    <path
-        android:fillColor="#0B0F17"
-        android:pathData="M58.4,36.4 C60,35.3 62.2,35.6 63.2,36.8 C62,38 59.8,38 58.4,36.4 Z" />
-    <path
-        android:fillColor="#F5F8FC"
-        android:pathData="M60.9,36.1 A0.5,0.45 0 1,1 60.89,36.1 Z" />
-
-    <!-- Architectural collar notch with glacier blue accent line -->
-    <path
-        android:fillColor="#0B0F17"
-        android:pathData="M32.5,70 C40.5,74.6 49.4,74.8 57.2,72.2 L57.9,74.4 C49.6,77.2 40,77 32,72.2 Z" />
-    <path
-        android:pathData="M34,71 L56,73"
-        android:strokeColor="#8AC7FF"
-        android:strokeLineCap="round"
-        android:strokeWidth="0.95" />
+        android:fillColor="#0B0C0E"
+        android:pathData="M76.4,28.9 L78.2,29.1 C78.1,32.6 79.3,34.7 83.8,35.3 L83.4,37 C77.7,36.3 76.3,33.5 76.4,28.9 Z" />
 </vector>

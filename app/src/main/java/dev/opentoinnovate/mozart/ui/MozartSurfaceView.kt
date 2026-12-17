@@ -38,6 +38,7 @@ class MozartSurfaceView(
         fun onRequestNotificationAccess()
         fun onOpenSelfAppInfo()
         fun onOpenHomeSettings()
+        fun onOpenUpdater()
         fun onOpenNotification(item: NotificationItem)
         fun onUnlockRequested()
     }
@@ -322,6 +323,7 @@ class MozartSurfaceView(
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
             LayoutEngine.HitTarget.OpenSelfAppInfo -> callbacks.onOpenSelfAppInfo()
             LayoutEngine.HitTarget.SwitchHomePill -> callbacks.onOpenHomeSettings()
+            LayoutEngine.HitTarget.UpdatePill -> callbacks.onOpenUpdater()
             is LayoutEngine.HitTarget.NotificationCard -> callbacks.onOpenNotification(target.item)
 
             // App Pop-Up Actions

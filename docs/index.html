@@ -3,35 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MozartLauncher — GPU-First 120 FPS / 0 FPS Android Launcher</title>
-  <meta name="description" content="A minimalistic, OpenGL ES 3.0 Android launcher inspired by Niagara Launcher and the poised silhouette of an Airedale Terrier. Up to 120 FPS active, strictly 0 FPS idle." />
-  <meta name="theme-color" content="#05070d" />
+  <title>Mozart Launcher — GPU-First Android Home</title>
+  <meta name="description" content="Minimalistic OpenGL ES 3.0 Android launcher. 120 Hz demand-driven motion when interacting, strictly 0 FPS when still." />
+  <meta name="theme-color" content="#090A0C" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #05070d;
-      --bg-elevated: #0a0f1a;
-      --glass: rgba(13, 18, 30, 0.72);
-      --glass-strong: rgba(18, 25, 41, 0.88);
-      --border: rgba(214, 230, 255, 0.11);
-      --border-accent: rgba(138, 199, 255, 0.38);
-      --border-tan: rgba(220, 169, 110, 0.36);
-      --accent: #8ac7ff;
-      --accent-strong: #539eff;
-      --tan: #dca96e;
-      --tan-soft: rgba(220, 169, 110, 0.16);
-      --text: #f4f7fc;
-      --text-secondary: rgba(214, 224, 240, 0.84);
-      --text-muted: rgba(146, 162, 188, 0.76);
-      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --bg: #090A0C;
+      --surface: #111317;
+      --surface-subtle: #15181E;
+      --rule: rgba(255, 255, 255, 0.09);
+      --rule-strong: rgba(255, 255, 255, 0.18);
+      --text: #F2F0EB;
+      --text-secondary: #A6ABB4;
+      --text-muted: #6C727D;
+      --sand: #C9A77C;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --radius-xl: 28px;
-      --radius-lg: 22px;
-      --radius-md: 16px;
-      --max-w: 1140px;
+      --max-w: 1120px;
     }
 
     *, *::before, *::after {
@@ -46,33 +38,14 @@
       color: var(--text);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
     }
 
     body {
       min-height: 100vh;
+      background: var(--bg);
       line-height: 1.6;
       overflow-x: hidden;
-      background:
-        radial-gradient(60% 42% at 14% 6%, rgba(83, 158, 255, 0.16), transparent 68%),
-        radial-gradient(48% 36% at 86% 18%, rgba(220, 169, 110, 0.11), transparent 70%),
-        radial-gradient(50% 40% at 50% 88%, rgba(56, 118, 210, 0.12), transparent 72%),
-        var(--bg);
-      position: relative;
-    }
-
-    /* Subtle architectural blueprint grid backdrop */
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 0;
-      background-image:
-        linear-gradient(to right, rgba(138, 199, 255, 0.032) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(138, 199, 255, 0.032) 1px, transparent 1px);
-      background-size: 48px 48px;
-      mask-image: radial-gradient(ellipse 85% 80% at 50% 25%, #000 35%, transparent 100%);
-      -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 25%, #000 35%, transparent 100%);
     }
 
     a {
@@ -88,54 +61,54 @@
       cursor: pointer;
     }
 
+    code {
+      font-family: var(--font-mono);
+      font-size: 0.88em;
+      color: var(--text);
+    }
+
     .container {
       width: 100%;
       max-width: var(--max-w);
       margin: 0 auto;
-      padding: 0 22px;
-      position: relative;
-      z-index: 1;
+      padding: 0 24px;
     }
 
-    /* Sticky Topbar */
+    /* Header */
     .topbar {
       position: sticky;
       top: 0;
       z-index: 40;
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      background: rgba(5, 7, 13, 0.78);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(9, 10, 12, 0.84);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--rule);
     }
 
     .nav {
-      height: 68px;
+      height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 20px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 12px;
-      font-weight: 700;
-      font-size: 1.04rem;
+      gap: 11px;
+      font-weight: 600;
+      font-size: 0.98rem;
       letter-spacing: -0.02em;
     }
 
     .brand-mark {
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--rule);
       overflow: hidden;
-      border: 1px solid rgba(220, 169, 110, 0.34);
-      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
       flex-shrink: 0;
-      display: grid;
-      place-items: center;
-      background: #0a0f1a;
     }
 
     .brand-mark svg {
@@ -144,120 +117,84 @@
       display: block;
     }
 
-    .nav-center {
+    .nav-links {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 26px;
     }
 
     .nav-link {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 0.87rem;
+      font-size: 0.86rem;
       font-weight: 500;
       color: var(--text-secondary);
-      transition: color 0.18s ease, background 0.18s ease;
+      transition: color 0.16s ease;
     }
 
     .nav-link:hover {
       color: var(--text);
-      background: rgba(255, 255, 255, 0.06);
     }
 
-    .nav-actions {
+    .nav-right {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    .version-chip {
+    .nav-version {
       font-family: var(--font-mono);
       font-size: 0.76rem;
-      padding: 6px 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-btn {
+      padding: 8px 16px;
       border-radius: 999px;
-      background: rgba(138, 199, 255, 0.09);
-      border: 1px solid rgba(138, 199, 255, 0.24);
-      color: var(--accent);
-      white-space: nowrap;
-    }
-
-    .nav-cta {
-      padding: 8px 15px;
-      border-radius: 999px;
-      font-size: 0.84rem;
-      font-weight: 700;
-      color: #05070d;
-      background: linear-gradient(135deg, #98d0ff, #60a5ff);
-      box-shadow: 0 8px 24px rgba(83, 158, 255, 0.28);
-      transition: transform 0.16s ease, box-shadow 0.16s ease;
-      white-space: nowrap;
-    }
-
-    .nav-cta:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 12px 28px rgba(83, 158, 255, 0.42);
-    }
-
-    /* Split Editorial Hero */
-    .hero {
-      padding: 58px 0 44px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
-      align-items: center;
-      gap: 44px;
-    }
-
-    .hero-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 7px 14px;
-      border-radius: 999px;
-      background: var(--glass);
-      border: 1px solid var(--border-accent);
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 0.83rem;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--accent);
-      margin-bottom: 22px;
+      transition: opacity 0.16s ease;
+      white-space: nowrap;
     }
 
-    .hero-pill .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--tan);
-      box-shadow: 0 0 12px var(--tan);
+    .nav-btn:hover {
+      opacity: 0.88;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 64px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: center;
+      gap: 56px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 18px;
     }
 
     .hero h1 {
-      font-size: clamp(2.45rem, 4.9vw, 4.05rem);
-      font-weight: 800;
+      font-size: clamp(2.55rem, 5vw, 4.15rem);
+      font-weight: 600;
       letter-spacing: -0.04em;
-      line-height: 1.05;
-      margin-bottom: 20px;
+      line-height: 1.06;
+      color: var(--text);
+      margin-bottom: 22px;
     }
 
-    .hero h1 .grad-blue {
-      background: linear-gradient(125deg, #ffffff 25%, #8ac7ff 100%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero h1 .grad-tan {
-      background: linear-gradient(125deg, #f3d2a7 15%, #dca96e 95%);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero-copy {
-      max-width: 550px;
-      font-size: 1.06rem;
+    .hero-sub {
+      max-width: 500px;
+      font-size: 1.04rem;
       color: var(--text-secondary);
-      margin-bottom: 28px;
+      margin-bottom: 32px;
+      line-height: 1.65;
     }
 
     .cta-row {
@@ -265,119 +202,90 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 12px;
-      margin-bottom: 20px;
+      margin-bottom: 22px;
     }
 
     .btn-primary {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      padding: 15px 25px;
+      padding: 14px 24px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #98d0ff 0%, #589fff 100%);
-      color: #05070d;
-      font-weight: 700;
-      font-size: 0.98rem;
-      box-shadow: 0 16px 38px rgba(88, 159, 255, 0.34);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      background: var(--text);
+      color: var(--bg);
+      font-weight: 600;
+      font-size: 0.93rem;
+      transition: opacity 0.16s ease, transform 0.16s ease;
     }
 
     .btn-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 22px 46px rgba(88, 159, 255, 0.45);
-    }
-
-    .btn-secondary {
-      display: inline-flex;
-      align-items: center;
-      gap: 9px;
-      padding: 14px 21px;
-      border-radius: 999px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      font-weight: 600;
-      font-size: 0.95rem;
-      color: var(--text);
-      transition: border-color 0.18s ease, transform 0.18s ease;
-    }
-
-    .btn-secondary:hover {
-      border-color: var(--border-tan);
+      opacity: 0.9;
       transform: translateY(-1px);
     }
 
-    .meta-strip {
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 20px;
+      border-radius: 999px;
+      border: 1px solid var(--rule-strong);
+      color: var(--text);
+      font-weight: 500;
+      font-size: 0.91rem;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--text-secondary);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .meta-line {
       display: flex;
       flex-wrap: wrap;
-      align-items: center;
-      gap: 8px 14px;
-      font-size: 0.82rem;
+      gap: 8px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
       color: var(--text-muted);
     }
 
-    .meta-strip code {
-      font-family: var(--font-mono);
-      color: var(--text-secondary);
-      font-size: 0.8rem;
-    }
-
-    /* Interactive Hero Stage */
-    .hero-stage {
+    /* Hero Stage */
+    .stage {
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 12px 0;
     }
 
-    .airedale-head-watermark {
+    .stage-watermark {
       position: absolute;
-      width: 470px;
-      max-width: 112%;
-      right: -34px;
-      top: -18px;
+      width: 440px;
+      max-width: 110%;
+      right: -24px;
+      top: -22px;
       pointer-events: none;
-      opacity: 0.9;
+      opacity: 0.14;
       z-index: 0;
     }
 
-    .draw-stroke {
-      stroke-dasharray: 1200;
-      stroke-dashoffset: 1200;
-      animation: strokeDraw 2.1s cubic-bezier(0.22, 1, 0.36, 1) 0.12s forwards;
-    }
-
-    .draw-stroke-delay {
-      stroke-dasharray: 500;
-      stroke-dashoffset: 500;
-      animation: strokeDraw 1.6s cubic-bezier(0.22, 1, 0.36, 1) 0.55s forwards;
-    }
-
-    @keyframes strokeDraw {
-      to { stroke-dashoffset: 0; }
-    }
-
-    .device-shell {
+    .device-frame {
       position: relative;
-      z-index: 2;
-      width: 292px;
+      z-index: 1;
+      width: 280px;
       max-width: 100%;
-      border-radius: 34px;
-      padding: 9px;
-      background: linear-gradient(155deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04));
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow:
-        0 30px 70px rgba(0, 0, 0, 0.65),
-        0 0 60px rgba(88, 159, 255, 0.14);
+      border-radius: 30px;
+      padding: 8px;
+      background: #14171D;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 36px 80px rgba(0, 0, 0, 0.72);
     }
 
     .device-screen {
       position: relative;
-      border-radius: 26px;
+      border-radius: 23px;
       overflow: hidden;
-      background: #060911;
+      background: #06080C;
       aspect-ratio: 9 / 19.5;
     }
 
@@ -388,198 +296,75 @@
       height: 100%;
       object-fit: cover;
       opacity: 0;
-      transform: scale(1.015);
-      transition: opacity 0.26s ease, transform 0.32s ease;
+      transition: opacity 0.22s ease;
     }
 
     .device-screen img.active {
       opacity: 1;
-      transform: scale(1);
-    }
-
-    .telemetry-hud {
-      position: absolute;
-      top: 14px;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 5;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: rgba(7, 11, 20, 0.88);
-      border: 1px solid rgba(146, 162, 188, 0.3);
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: var(--text-muted);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      white-space: nowrap;
-      transition: border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .telemetry-hud.active {
-      border-color: rgba(138, 199, 255, 0.72);
-      color: var(--accent);
-      box-shadow: 0 0 18px rgba(138, 199, 255, 0.26);
-    }
-
-    .telemetry-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(146, 162, 188, 0.55);
-      transition: background 0.2s ease, box-shadow 0.2s ease;
-    }
-
-    .telemetry-hud.active .telemetry-dot {
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
     }
 
     .stage-tabs {
       position: relative;
-      z-index: 3;
-      margin-top: 16px;
+      z-index: 2;
+      margin-top: 18px;
       display: inline-flex;
-      padding: 4px;
-      border-radius: 999px;
-      background: var(--glass);
-      border: 1px solid var(--border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      gap: 4px;
+      gap: 20px;
+      border-bottom: 1px solid var(--rule);
     }
 
     .stage-tab {
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
+      padding: 8px 2px 10px;
+      font-size: 0.83rem;
+      font-weight: 500;
       color: var(--text-muted);
-      transition: background 0.18s ease, color 0.18s ease;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      transition: color 0.16s ease, border-color 0.16s ease;
     }
 
     .stage-tab.active {
-      background: rgba(138, 199, 255, 0.16);
       color: var(--text);
-      box-shadow: inset 0 0 0 1px rgba(138, 199, 255, 0.34);
+      border-bottom-color: var(--text);
     }
 
-    /* Architectural Full-Body Airedale Band */
-    .blueprint-band {
-      margin: 26px 0 36px;
-      border-radius: var(--radius-xl);
-      background: linear-gradient(155deg, rgba(14, 20, 34, 0.78), rgba(7, 10, 18, 0.92));
-      border: 1px solid var(--border);
-      padding: 28px 32px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      align-items: center;
-      gap: 28px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
-    }
-
-    .blueprint-kicker {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--tan);
-      margin-bottom: 10px;
-    }
-
-    .blueprint-band h2 {
-      font-size: clamp(1.38rem, 2.8vw, 1.95rem);
-      font-weight: 700;
-      letter-spacing: -0.025em;
-      line-height: 1.2;
-      margin-bottom: 10px;
-    }
-
-    .blueprint-band p {
-      color: var(--text-secondary);
-      font-size: 0.95rem;
-      margin-bottom: 20px;
-      max-width: 520px;
-    }
-
-    .kpi-grid {
+    /* Spec Strip */
+    .spec-strip {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 10px;
+      border-bottom: 1px solid var(--rule);
     }
 
-    .kpi-item {
-      padding: 12px 12px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+    .spec-cell {
+      padding: 28px 20px 28px 0;
+      border-right: 1px solid var(--rule);
     }
 
-    .kpi-val {
+    .spec-cell:not(:first-child) {
+      padding-left: 24px;
+    }
+
+    .spec-cell:last-child {
+      border-right: 0;
+    }
+
+    .spec-value {
       font-family: var(--font-mono);
-      font-size: 1.15rem;
-      font-weight: 700;
+      font-size: 1.5rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
       color: var(--text);
-      margin-bottom: 2px;
+      margin-bottom: 4px;
     }
 
-    .kpi-val.accent { color: var(--accent); }
-    .kpi-val.tan { color: var(--tan); }
-
-    .kpi-label {
-      font-size: 0.74rem;
+    .spec-label {
+      font-size: 0.82rem;
       color: var(--text-muted);
-      line-height: 1.3;
     }
 
-    .blueprint-canvas {
-      position: relative;
-      border-radius: 18px;
-      background: rgba(5, 8, 15, 0.78);
-      border: 1px solid rgba(138, 199, 255, 0.16);
-      padding: 10px 14px;
-    }
-
-    .blueprint-canvas svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .blueprint-canvas .terrier-path {
-      stroke-dasharray: 1500;
-      stroke-dashoffset: 1500;
-      transition: stroke-dashoffset 2.2s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .blueprint-band.in-view .terrier-path {
-      stroke-dashoffset: 0;
-    }
-
-    .blueprint-caption {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--text-muted);
-      padding-top: 6px;
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      margin-top: 4px;
-    }
-
-    /* Section Headings */
+    /* Sections */
     .section {
-      padding: 46px 0;
+      padding: 72px 0;
+      border-bottom: 1px solid var(--rule);
     }
 
     .section-head {
@@ -587,272 +372,230 @@
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 12px 24px;
-      margin-bottom: 26px;
-    }
-
-    .section-eyebrow {
-      font-family: var(--font-mono);
-      font-size: 0.74rem;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 6px;
+      gap: 16px 32px;
+      margin-bottom: 40px;
     }
 
     .section-head h2 {
-      font-size: clamp(1.55rem, 3.2vw, 2.2rem);
-      font-weight: 750;
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
+      font-weight: 600;
       letter-spacing: -0.03em;
       line-height: 1.15;
     }
 
     .section-head p {
-      color: var(--text-muted);
-      max-width: 460px;
+      max-width: 440px;
       font-size: 0.94rem;
+      color: var(--text-secondary);
     }
 
     /* 3-Screen Showcase */
     .shots-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 20px;
+      gap: 28px;
     }
 
-    .shot-card {
-      background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 18px;
+    .shot-item {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      text-align: center;
-      transition: transform 0.2s ease, border-color 0.2s ease;
     }
 
-    .shot-card:hover {
-      transform: translateY(-3px);
-      border-color: var(--border-accent);
-    }
-
-    .shot-trigger {
+    .shot-frame {
       width: 100%;
-      max-width: 256px;
-      border-radius: 26px;
-      padding: 7px;
-      background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03));
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
       margin-bottom: 16px;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5);
+      display: grid;
+      place-items: center;
+      transition: border-color 0.18s ease;
     }
 
-    .shot-trigger img {
-      display: block;
-      width: 100%;
+    .shot-frame:hover {
+      border-color: var(--rule-strong);
+    }
+
+    .shot-frame img {
+      width: 78%;
+      max-width: 240px;
       height: auto;
-      border-radius: 20px;
+      border-radius: 16px;
+      box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55);
+      display: block;
     }
 
-    .shot-zoom-hint {
-      position: absolute;
-      right: 14px;
-      bottom: 14px;
-      padding: 4px 9px;
-      border-radius: 999px;
-      background: rgba(5, 7, 13, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+    .shot-meta {
       font-family: var(--font-mono);
-      font-size: 0.68rem;
-      color: var(--text-secondary);
-      opacity: 0;
-      transition: opacity 0.18s ease;
-    }
-
-    .shot-trigger:hover .shot-zoom-hint {
-      opacity: 1;
-    }
-
-    .shot-badge {
-      font-family: var(--font-mono);
-      font-size: 0.7rem;
-      color: var(--accent);
+      font-size: 0.72rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sand);
       margin-bottom: 5px;
     }
 
-    .shot-card h3 {
-      font-size: 1.04rem;
-      font-weight: 700;
-      margin-bottom: 6px;
+    .shot-item h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
       letter-spacing: -0.015em;
+      margin-bottom: 6px;
     }
 
-    .shot-card p {
-      font-size: 0.87rem;
+    .shot-item p {
+      font-size: 0.89rem;
+      color: var(--text-secondary);
+    }
+
+    /* Architecture + Standing Show Airedale Section */
+    .arch-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 48px;
+      align-items: center;
+    }
+
+    .arch-list {
+      border-top: 1px solid var(--rule);
+    }
+
+    .arch-row {
+      padding: 20px 0;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .arch-row h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+    }
+
+    .arch-row p {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .silhouette-panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 22px;
+      padding: 28px 24px 20px;
+    }
+
+    .silhouette-panel svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .silhouette-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      margin-top: 8px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
       color: var(--text-muted);
     }
 
-    /* Editorial Bento Grid */
-    .bento-grid {
+    /* Identity / Adaptive Icon Strip */
+    .icon-row {
+      margin-top: 44px;
+      padding-top: 36px;
+      border-top: 1px solid var(--rule);
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 32px;
+      align-items: center;
     }
 
-    .bento-card {
-      background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 24px;
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .bento-card.wide { grid-column: span 6; }
-    .bento-card.half { grid-column: span 3; }
-
-    .bento-tag {
-      display: inline-block;
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
+    .icon-row h3 {
+      font-size: 1.15rem;
       font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-
-    .bento-tag.tan { color: var(--tan); }
-
-    .bento-card h3 {
-      font-size: 1.18rem;
-      font-weight: 700;
       letter-spacing: -0.02em;
       margin-bottom: 8px;
     }
 
-    .bento-card p {
+    .icon-row p {
+      font-size: 0.91rem;
       color: var(--text-secondary);
-      font-size: 0.92rem;
     }
 
-    .bento-card code {
-      font-family: var(--font-mono);
-      font-size: 0.84em;
-      color: var(--accent);
-    }
-
-    /* Icon Showcase Bento */
-    .icon-showcase-wrap {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-      gap: 24px;
-      align-items: center;
-    }
-
-    .icon-masks-grid {
+    .masks-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 12px;
+      gap: 14px;
     }
 
-    .icon-mask-tile {
+    .mask-card {
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      padding: 14px 10px;
-      border-radius: 16px;
-      background: rgba(5, 8, 15, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 14px 8px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
     }
 
-    .mask-frame {
-      width: 72px;
-      height: 72px;
+    .mask-shape {
+      width: 64px;
+      height: 64px;
       overflow: hidden;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52);
     }
 
-    .mask-frame.circle { border-radius: 50%; }
-    .mask-frame.squircle { border-radius: 28%; }
-    .mask-frame.rounded { border-radius: 18px; }
-    .mask-frame.mono {
+    .mask-shape.circle { border-radius: 50%; }
+    .mask-shape.squircle { border-radius: 28%; }
+    .mask-shape.rounded { border-radius: 16px; }
+    .mask-shape.mono {
       border-radius: 50%;
-      background: #1f2939;
+      background: #1E2229;
     }
 
-    .mask-frame svg {
+    .mask-shape svg {
       width: 100%;
       height: 100%;
       display: block;
     }
 
-    .icon-mask-label {
+    .mask-label {
       font-family: var(--font-mono);
       font-size: 0.7rem;
       color: var(--text-muted);
     }
 
-    /* Frame timeline graphic */
-    .vsync-diagram {
-      width: 100%;
-      border-radius: 14px;
-      background: rgba(5, 8, 15, 0.78);
-      border: 1px solid rgba(138, 199, 255, 0.16);
-      padding: 14px;
-    }
-
-    .vsync-diagram svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    /* Install & Upgrade Steps */
-    .steps-grid {
+    /* Install & Update Guide */
+    .install-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      gap: 24px;
     }
 
-    .step-card {
-      background: var(--glass);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-lg);
-      padding: 22px;
+    .install-col {
+      padding: 24px;
+      border-radius: 18px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
     }
 
-    .step-num {
-      width: 30px;
-      height: 30px;
-      border-radius: 50%;
-      background: rgba(220, 169, 110, 0.14);
-      border: 1px solid var(--border-tan);
-      color: var(--tan);
+    .install-step {
       font-family: var(--font-mono);
-      font-weight: 700;
-      font-size: 0.85rem;
-      display: grid;
-      place-items: center;
-      margin-bottom: 14px;
+      font-size: 0.74rem;
+      color: var(--sand);
+      margin-bottom: 10px;
     }
 
-    .step-card h3 {
-      font-size: 1.04rem;
-      font-weight: 700;
+    .install-col h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
       margin-bottom: 8px;
     }
 
-    .step-card p {
-      font-size: 0.9rem;
+    .install-col p {
+      font-size: 0.89rem;
       color: var(--text-secondary);
     }
 
@@ -861,9 +604,9 @@
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(3, 5, 10, 0.88);
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      background: rgba(5, 6, 8, 0.9);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
@@ -876,7 +619,7 @@
 
     .lightbox-inner {
       position: relative;
-      max-width: 380px;
+      max-width: 360px;
       width: 100%;
       text-align: center;
     }
@@ -884,14 +627,14 @@
     .lightbox-inner img {
       width: 100%;
       height: auto;
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.75);
+      border-radius: 20px;
+      border: 1px solid var(--rule-strong);
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.8);
     }
 
     .lightbox-cap {
       margin-top: 12px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       color: var(--text-secondary);
     }
 
@@ -899,24 +642,19 @@
       position: absolute;
       top: -14px;
       right: -14px;
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
       border-radius: 50%;
-      background: #141c2c;
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: #1A1D24;
+      border: 1px solid var(--rule-strong);
       color: var(--text);
-      font-size: 1.1rem;
       display: grid;
       place-items: center;
     }
 
     /* Footer */
     footer {
-      position: relative;
-      z-index: 1;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      padding: 32px 0 44px;
-      margin-top: 26px;
+      padding: 32px 0 48px;
     }
 
     .footer-inner {
@@ -924,8 +662,8 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      font-size: 0.85rem;
+      gap: 16px;
+      font-size: 0.84rem;
       color: var(--text-muted);
     }
 
@@ -934,112 +672,65 @@
       align-items: center;
       gap: 10px;
       color: var(--text-secondary);
-      font-weight: 600;
+      font-weight: 500;
     }
 
     .footer-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 16px;
+      gap: 20px;
     }
 
-    .footer-links a {
-      color: var(--accent);
+    .footer-links a:hover {
+      color: var(--text);
     }
 
     @media (max-width: 960px) {
-      .nav-center, .version-chip {
+      .nav-links, .nav-version {
         display: none;
       }
       .hero {
         grid-template-columns: 1fr;
-        padding: 36px 0 28px;
-        gap: 32px;
-        text-align: center;
+        padding: 44px 0;
+        gap: 40px;
       }
-      .hero-copy {
-        margin-left: auto;
-        margin-right: auto;
+      .spec-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
-      .cta-row, .meta-strip {
-        justify-content: center;
+      .spec-cell {
+        border-right: 0;
+        border-bottom: 1px solid var(--rule);
+        padding: 20px 0;
       }
-      .airedale-head-watermark {
-        right: 50%;
-        transform: translateX(50%);
+      .spec-cell:not(:first-child) {
+        padding-left: 0;
       }
-      .blueprint-band {
+      .spec-cell:nth-last-child(-n+2) {
+        border-bottom: 0;
+      }
+      .shots-grid, .arch-grid, .icon-row, .install-grid {
         grid-template-columns: 1fr;
-        padding: 24px 20px;
-      }
-      .icon-showcase-wrap {
-        grid-template-columns: 1fr;
-      }
-      .shots-grid, .steps-grid {
-        grid-template-columns: 1fr;
-      }
-      .bento-card.half {
-        grid-column: span 6;
       }
     }
 
-    @media (max-width: 600px) {
-      .kpi-grid {
+    @media (max-width: 560px) {
+      .masks-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .icon-masks-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .stage-tabs {
-        flex-wrap: wrap;
-        justify-content: center;
-        border-radius: 18px;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .draw-stroke, .draw-stroke-delay, .blueprint-canvas .terrier-path {
-        animation: none;
-        transition: none;
-        stroke-dashoffset: 0;
-      }
-      .device-screen img {
-        transition: none;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- Hidden reusable SVG symbol definitions matching Android VectorDrawable paths -->
+  <!-- Reusable 2-color show Airedale Terrier icon definitions -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <radialGradient id="iconBgGrad" cx="50%" cy="44%" r="60%">
-        <stop offset="0%" stop-color="#182234" />
-        <stop offset="100%" stop-color="#060910" />
-      </radialGradient>
-      <symbol id="airedale-icon-color" viewBox="0 0 108 108">
-        <rect width="108" height="108" fill="url(#iconBgGrad)" />
-        <circle cx="54" cy="54" r="32.5" fill="none" stroke="#8ac7ff" stroke-opacity="0.2" stroke-width="0.9" />
-        <path fill="#e2ad6f" d="M39,29.8 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
-        <path fill="#232936" d="M39,29.8 C41.8,36 42.4,51 42.6,64 C42.8,71 43.6,76.2 45.2,80.2 C40.2,80 35.2,78.4 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
-        <path fill="none" stroke="#f5f8fc" stroke-opacity="0.82" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" d="M39,29.8 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
-        <path fill="#0a0e16" d="M38.8,29.8 C42.6,27.6 48.2,28 51.4,31 C52.4,35.2 52.2,42.4 49.4,48.2 C48.6,49.7 46.8,49.8 45.6,48.6 C42.2,44.6 39.4,38.4 37.4,32.6 C36.9,31.2 37.6,30.3 38.8,29.8 Z" />
-        <path fill="#bd7e42" d="M39.4,30.6 C42.6,28.6 47.6,29 50.4,31.6 C51.4,35.6 51,42 48.4,47.2 C47.9,48.1 46.9,48.1 46.2,47.4 C43.1,43.8 40.4,38.2 38.7,32.8 C38.4,31.8 38.7,31 39.4,30.6 Z" />
-        <path fill="#0b0f17" d="M77.4,33.8 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 C77.2,42.4 76.2,40.2 76.4,37 C76.5,35.2 76.9,34.2 77.4,33.8 Z" />
-        <path fill="#8d5e2e" fill-opacity="0.55" d="M64.5,43.6 L77.6,44 L77.6,45.2 L64.5,44.8 Z" />
-        <path fill="#0b0f17" d="M58.4,36.4 C60,35.3 62.2,35.6 63.2,36.8 C62,38 59.8,38 58.4,36.4 Z" />
-        <ellipse cx="60.8" cy="36.4" rx="0.55" ry="0.45" fill="#f5f8fc" />
-        <path fill="#0b0f17" d="M32.5,70 C40.5,74.6 49.4,74.8 57.2,72.2 L57.9,74.4 C49.6,77.2 40,77 32,72.2 Z" />
-        <line x1="34" y1="71" x2="56" y2="73" stroke="#8ac7ff" stroke-width="0.95" stroke-linecap="round" />
+      <symbol id="airedale-mark-two-tone" viewBox="0 0 108 108">
+        <rect width="108" height="108" fill="#0B0C0E" />
+        <path fill="#EFECE6" fill-rule="evenodd" d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2 L38.1,27.6 C40.1,32.1 42.6,36.8 45.6,39.8 C46.1,40.3 46.6,40.2 46.9,39.6 C48.8,35.4 48.4,30 46.4,26.8 Z M57.4,32.2 C59,31.2 61.2,31.4 62.2,32.6 C61,33.6 58.8,33.6 57.4,32.2 Z M76.4,28.9 L78.2,29.1 C78.1,32.6 79.3,34.7 83.8,35.3 L83.4,37 C77.7,36.3 76.3,33.5 76.4,28.9 Z" />
       </symbol>
-      <symbol id="airedale-icon-mono" viewBox="0 0 108 108">
-        <path fill="#9fd0ff" fill-rule="evenodd" d="
-          M38.8,29.8 C42.6,27.6 48.2,28 51.4,31 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 38.8,29.8 Z
-          M38.9,30.0 C42.6,27.9 48.0,28.3 51.1,31.1 C52.2,35.3 52.0,42.4 49.4,48.2 C48.6,49.7 46.8,49.8 45.6,48.6 C42.2,44.6 39.4,38.4 37.4,32.6 C36.9,31.3 37.7,30.4 38.9,30.0 Z
-          M39.5,31.0 C42.5,29.1 47.4,29.4 50.1,31.9 C51.1,35.7 50.7,42.0 48.3,47.0 C47.8,47.9 46.9,47.9 46.2,47.2 C43.2,43.7 40.5,38.2 38.9,33.0 C38.6,32.1 38.8,31.4 39.5,31.0 Z
-          M58.4,36.4 C60,35.3 62.2,35.6 63.2,36.8 C62,38 59.8,38 58.4,36.4 Z
-          M32.5,70 C40.5,74.6 49.4,74.8 57.2,72.2 L57.9,74.4 C49.6,77.2 40,77 32,72.2 Z" />
+      <symbol id="airedale-mark-mono" viewBox="0 0 108 108">
+        <path fill="#C7DCFA" fill-rule="evenodd" d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2 L38.1,27.6 C40.1,32.1 42.6,36.8 45.6,39.8 C46.1,40.3 46.6,40.2 46.9,39.6 C48.8,35.4 48.4,30 46.4,26.8 Z M57.4,32.2 C59,31.2 61.2,31.4 62.2,32.6 C61,33.6 58.8,33.6 57.4,32.2 Z M76.4,28.9 L78.2,29.1 C78.1,32.6 79.3,34.7 83.8,35.3 L83.4,37 C77.7,36.3 76.3,33.5 76.4,28.9 Z" />
       </symbol>
     </defs>
   </svg>
@@ -1048,170 +739,96 @@
     <div class="container nav">
       <a class="brand" href="#top">
         <span class="brand-mark">
-          <svg aria-hidden="true"><use href="#airedale-icon-color" /></svg>
+          <svg aria-hidden="true"><use href="#airedale-mark-two-tone" /></svg>
         </span>
-        <span>MozartLauncher</span>
+        <span>Mozart Launcher</span>
       </a>
 
-      <nav class="nav-center" aria-label="Primary">
-        <a class="nav-link" href="#showcase">Showcase</a>
-        <a class="nav-link" href="#icon">The Mark</a>
+      <nav class="nav-links" aria-label="Primary">
+        <a class="nav-link" href="#showcase">Overview</a>
         <a class="nav-link" href="#architecture">Architecture</a>
         <a class="nav-link" href="#install">Install</a>
+        <a class="nav-link" href="https://github.com/OpenToInnovate/MozartLauncher/releases" target="_blank" rel="noopener">Releases</a>
         <a class="nav-link" href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">GitHub</a>
       </nav>
 
-      <div class="nav-actions">
-        <span class="version-chip" id="nav-version">v0.1.0 · V3 APK</span>
-        <a class="nav-cta" id="nav-download-btn" href="./MozartLauncher-latest.apk" download="MozartLauncher.apk">Get APK</a>
+      <div class="nav-right">
+        <span class="nav-version" id="nav-version">v0.1.0</span>
+        <a class="nav-btn" id="nav-download-btn" href="./MozartLauncher-latest.apk" download="MozartLauncher.apk">Download APK</a>
       </div>
     </div>
   </header>
 
   <main class="container" id="top">
-    <!-- Split Editorial Hero -->
+    <!-- Asymmetric Hero -->
     <section class="hero">
       <div>
-        <div class="hero-pill">
-          <span class="dot"></span>
-          <span>0 FPS IDLE ↔ 120 FPS ACTIVE · OPENGL ES 3.0</span>
-        </div>
-        <h1>
-          Weightless speed.<br />
-          <span class="grad-blue">Built GPU-first.</span><br />
-          <span class="grad-tan">Terrier sharp.</span>
-        </h1>
-        <p class="hero-copy">
-          Zero Compose overhead. Zero XML layout inflation. Mozart draws every glass surface, app squircle, Gaussian wave letter, and live alert directly through instanced GLSL 300 es SDF shaders—surging to 120 FPS on touch and sleeping at strictly 0 FPS the moment motion settles.
+        <div class="eyebrow">ANDROID 10–15 · OPENGL ES 3.0 · V1+V2+V3 SIGNED</div>
+        <h1>Direct GPU rendering for Android home.</h1>
+        <p class="hero-sub">
+          Mozart replaces Compose and Android view hierarchies with instanced GLSL 300 es SDF shaders—delivering 120 Hz spring physics on interaction and dropping to zero scheduled frames at rest.
         </p>
 
         <div class="cta-row">
           <a class="btn-primary" id="apk-download-btn" href="./MozartLauncher-latest.apk" download="MozartLauncher.apk">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>
-            <span id="apk-download-label">Download Signed APK (1-Click)</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 16l-5-5h3V4h4v7h3l-5 5zm-7 2h14v2H5v-2z"/></svg>
+            <span id="apk-download-label">Download Signed APK</span>
           </a>
-          <a class="btn-secondary" href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
-            <span>Source &amp; CI</span>
+          <a class="btn-ghost" id="release-download-btn" href="https://github.com/OpenToInnovate/MozartLauncher/releases/latest" target="_blank" rel="noopener">
+            <span>GitHub Releases</span>
           </a>
         </div>
 
-        <div class="meta-strip">
-          <span>Android 10–15 (API 29–35)</span>
-          <span>·</span>
+        <div class="meta-line">
           <span id="meta-version">v0.1.0</span>
           <span>·</span>
-          <span id="meta-size">~158 KB Signed V3 APK</span>
+          <span id="meta-size">Signed release APK</span>
           <span>·</span>
-          <span id="meta-commit">CI Auto-Published</span>
+          <span id="meta-commit">CI auto-built</span>
         </div>
       </div>
 
-      <!-- Hero Right: Airedale Head Fine-Line Blueprint + Interactive Device -->
-      <div class="hero-stage" id="hero-stage">
-        <svg class="airedale-head-watermark" viewBox="0 0 108 108" fill="none" aria-hidden="true">
-          <circle cx="54" cy="54" r="44" stroke="#8ac7ff" stroke-opacity="0.1" stroke-width="0.45" stroke-dasharray="2 3" />
-          <circle cx="54" cy="54" r="36" stroke="#dca96e" stroke-opacity="0.12" stroke-width="0.45" />
-          <path class="draw-stroke" stroke="#8ac7ff" stroke-opacity="0.42" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"
-            d="M39,29.8 L56.5,30.0 C59.2,30.1 60.8,31.1 62.6,31.6 L81.5,34.4 C83.2,34.8 84,36.4 83.8,38.8 L83.2,42.6 L79.4,43.4 L80.6,51.2 C80.6,52.8 79.4,53.8 77.2,53.9 L63.4,54.4 L60.6,56.2 L58,56.2 C55,61.5 55.6,69.5 58.6,77.8 C50,81.2 39.2,80.8 31.4,75.8 C33.2,65.5 34,53 33.4,41.5 C33,34.8 35.2,30.4 39,29.8 Z" />
-          <path class="draw-stroke-delay" stroke="#dca96e" stroke-opacity="0.62" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round"
-            d="M39.4,30.6 C42.6,28.6 47.6,29 50.4,31.6 C51.4,35.6 51,42 48.4,47.2 C47.9,48.1 46.9,48.1 46.2,47.4 C43.1,43.8 40.4,38.2 38.7,32.8 C38.4,31.8 38.7,31 39.4,30.6 Z" />
-          <path class="draw-stroke-delay" stroke="#dca96e" stroke-opacity="0.45" stroke-width="0.55" stroke-dasharray="1.8 1.8"
-            d="M39,29.8 C41.8,36 42.4,51 42.6,64 C42.8,71 43.6,76.2 45.2,80.2" />
-          <path stroke="#8ac7ff" stroke-opacity="0.5" stroke-width="0.65"
-            d="M58.4,36.4 C60,35.3 62.2,35.6 63.2,36.8 C62,38 59.8,38 58.4,36.4 Z M32.5,70 C40.5,74.6 49.4,74.8 57.2,72.2" />
+      <div class="stage">
+        <svg class="stage-watermark" viewBox="0 0 108 108" fill="none" aria-hidden="true">
+          <path stroke="#EFECE6" stroke-width="0.65" stroke-linecap="round" stroke-linejoin="round"
+            d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z" />
+          <path stroke="#EFECE6" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"
+            d="M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2" />
         </svg>
 
-        <div class="device-shell">
-          <div class="telemetry-hud" id="telemetry-hud" title="Simulated demand-driven VSync state: wakes on input, sleeps at 0 FPS when still">
-            <span class="telemetry-dot"></span>
-            <span id="telemetry-text">0 FPS · IDLE</span>
-          </div>
+        <div class="device-frame">
           <div class="device-screen">
-            <img src="./screenshots/home-launcher.png" alt="MozartLauncher Favorites home with inline notifications and Alphabet Wave" class="active" data-stage-img="0" />
-            <img src="./screenshots/lock-screen.png" alt="MozartLauncher lock screen clock and live notifications" data-stage-img="1" />
-            <img src="./screenshots/search-active.png" alt="MozartLauncher instant search and math evaluator" data-stage-img="2" />
+            <img src="./screenshots/home-launcher.png" alt="Mozart Launcher home screen with Favorites and Alphabet Wave" class="active" data-stage-img="0" />
+            <img src="./screenshots/lock-screen.png" alt="Mozart Launcher lock screen clock and notification cards" data-stage-img="1" />
+            <img src="./screenshots/search-active.png" alt="Mozart Launcher live search and calculator" data-stage-img="2" />
           </div>
         </div>
 
-        <div class="stage-tabs" role="tablist" aria-label="Launcher screen preview">
-          <button type="button" class="stage-tab active" data-stage-tab="0" role="tab" aria-selected="true">Favorites &amp; Wave</button>
+        <div class="stage-tabs" role="tablist" aria-label="Launcher screen views">
+          <button type="button" class="stage-tab active" data-stage-tab="0" role="tab" aria-selected="true">Home</button>
           <button type="button" class="stage-tab" data-stage-tab="1" role="tab" aria-selected="false">Lock Screen</button>
-          <button type="button" class="stage-tab" data-stage-tab="2" role="tab" aria-selected="false">Instant Search</button>
+          <button type="button" class="stage-tab" data-stage-tab="2" role="tab" aria-selected="false">Search</button>
         </div>
       </div>
     </section>
 
-    <!-- Architectural Standing Airedale Terrier Blueprint Band -->
-    <section class="blueprint-band" id="blueprint-band">
-      <div>
-        <div class="blueprint-kicker">
-          <span>King of Terriers · GPU Poise</span>
-        </div>
-        <h2>Alert at a touch.<br />Motionless at rest.</h2>
-        <p>
-          An Airedale Terrier doesn't waste motion—poised and watchful until the exact millisecond it moves. MozartLauncher follows that discipline on silicon: instanced GLSL rendering surges seamlessly up to 120 Hz during your thumb's Alphabet Wave or swipe-to-unlock, then drops to zero frame callbacks when still.
-        </p>
-
-        <div class="kpi-grid">
-          <div class="kpi-item">
-            <div class="kpi-val accent">0 FPS</div>
-            <div class="kpi-label">Idle VSync callbacks</div>
-          </div>
-          <div class="kpi-item">
-            <div class="kpi-val">120 Hz</div>
-            <div class="kpi-label">Peak spring motion</div>
-          </div>
-          <div class="kpi-item">
-            <div class="kpi-val tan" id="kpi-size">158 KB</div>
-            <div class="kpi-label">R8-shrunk APK</div>
-          </div>
-          <div class="kpi-item">
-            <div class="kpi-val">2–3</div>
-            <div class="kpi-label">Draw calls / frame</div>
-          </div>
-        </div>
+    <!-- Spec Strip -->
+    <section class="spec-strip" aria-label="Technical specifications">
+      <div class="spec-cell">
+        <div class="spec-value">0 FPS</div>
+        <div class="spec-label">Idle VSync frame rate</div>
       </div>
-
-      <div class="blueprint-canvas">
-        <svg viewBox="0 0 460 350" fill="none" role="img" aria-label="Fine-line architectural side profile outline of a standing Airedale Terrier">
-          <!-- Blueprint subtle baseline & dimension ticks -->
-          <line x1="48" y1="310" x2="424" y2="310" stroke="#8ac7ff" stroke-opacity="0.24" stroke-width="1" />
-          <line x1="74" y1="52" x2="74" y2="310" stroke="#8ac7ff" stroke-opacity="0.14" stroke-width="0.9" stroke-dasharray="3 4" />
-          <line x1="69" y1="52" x2="79" y2="52" stroke="#8ac7ff" stroke-opacity="0.32" stroke-width="1" />
-          <line x1="69" y1="310" x2="79" y2="310" stroke="#8ac7ff" stroke-opacity="0.32" stroke-width="1" />
-          <line x1="106" y1="42" x2="417" y2="42" stroke="#8ac7ff" stroke-opacity="0.14" stroke-width="0.9" stroke-dasharray="3 4" />
-          <line x1="106" y1="37" x2="106" y2="47" stroke="#8ac7ff" stroke-opacity="0.32" stroke-width="1" />
-          <line x1="417" y1="37" x2="417" y2="47" stroke="#8ac7ff" stroke-opacity="0.32" stroke-width="1" />
-
-          <!-- Subtle interior silhouette wash -->
-          <path fill="#8ac7ff" fill-opacity="0.045"
-            d="M106,82 C109,80 113,81 114,85 C116,102 119,124 124,146 C172,146 224,145 258,134 C278,120 294,86 304,54 C324,51 338,51 348,53.5 C353,55 358,56 366,57 L412,62 C416,63 418,67 417,73 L414,82 L404,84 L407,104 C407,109 403,112 395,112 L362,113 L355,117 L349,117 C342,142 338,174 339,202 C340,218 334,230 326,238 L327,295 C334,299 337,304 335,308 L306,308 C304,304 305,297 306,290 L302,236 C282,243 250,243 222,233 C192,223 170,220 152,226 C145,242 146,256 152,268 C143,274 134,282 132,294 C138,298 141,304 139,308 L114,308 C111,304 113,296 116,288 L119,266 C103,248 92,222 92,192 C92,162 98,138 102,118 C103,104 104,92 106,82 Z" />
-
-          <!-- Far foreleg & far hindleg -->
-          <path stroke="#8ac7ff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
-            d="M298,237 L298,293 C304,296 307,301 304,305 L281,305 C279,301 280,294 282,286 L280,238" />
-          <path stroke="#8ac7ff" stroke-opacity="0.45" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
-            d="M154,226 C152,246 158,262 164,273 L153,296 C159,299 161,303 159,306 L139,306" />
-
-          <!-- Classic Airedale dashed saddle coat contour -->
-          <path stroke="#dca96e" stroke-opacity="0.72" stroke-width="1.5" stroke-linecap="round" stroke-dasharray="5 5"
-            d="M123,147 C146,154 166,180 198,186 C234,192 262,168 280,142 C291,125 300,104 306,82" />
-
-          <!-- Primary continuous architectural contour -->
-          <path class="terrier-path" stroke="#dbeaff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"
-            d="M106,82 C109,80 113,81 114,85 C116,102 119,124 124,146 C172,146 224,145 258,134 C278,120 294,86 304,54 C324,51 338,51 348,53.5 C353,55 358,56 366,57 L412,62 C416,63 418,67 417,73 L414,82 L404,84 L407,104 C407,109 403,112 395,112 L362,113 L355,117 L349,117 C342,142 338,174 339,202 C340,218 334,230 326,238 L327,295 C334,299 337,304 335,308 L306,308 C304,304 305,297 306,290 L302,236 C282,243 250,243 222,233 C192,223 170,220 152,226 C145,242 146,256 152,268 C143,274 134,282 132,294 C138,298 141,304 139,308 L114,308 C111,304 113,296 116,288 L119,266 C103,248 92,222 92,192 C92,162 98,138 102,118 C103,104 104,92 106,82 Z" />
-
-          <!-- Folded terrier V-ear + eye & nose glints -->
-          <path stroke="#dca96e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            d="M305,53 C314,46 329,47 338,55 C341,66 340,84 332,98 C330,102 326,102 323,99 C314,88 307,72 302,58 Z" />
-          <ellipse cx="354" cy="67" rx="2.4" ry="1.7" fill="#8ac7ff" />
-          <rect x="405" y="62" width="12" height="10" rx="4" fill="#8ac7ff" fill-opacity="0.9" />
-        </svg>
-        <div class="blueprint-caption">
-          <span>FIG 01 · AIREDALE SHOW PROFILE</span>
-          <span>SCALE 1:1 · SDF PRECISION</span>
-        </div>
+      <div class="spec-cell">
+        <div class="spec-value">120 Hz</div>
+        <div class="spec-label">Demand-driven motion ceiling</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-value">2–3</div>
+        <div class="spec-label">Instanced draw calls per frame</div>
+      </div>
+      <div class="spec-cell">
+        <div class="spec-value" id="kpi-size">161 KB</div>
+        <div class="spec-label">R8-minified single-dex APK</div>
       </div>
     </section>
 
@@ -1219,206 +836,164 @@
     <section class="section" id="showcase">
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">Real Device Captures</div>
-          <h2>Three screens. Every gesture intentional.</h2>
+          <div class="eyebrow">INTERFACE</div>
+          <h2>Three views, zero visual noise.</h2>
         </div>
-        <p>Tap any screen below to inspect the live pixel-for-pixel output from Mozart's LayoutEngine and GLSL SDF pipeline.</p>
+        <p>Select any screen capture to inspect pixel layout output rendered directly from LayoutEngine and GLSL SDF primitives.</p>
       </div>
 
       <div class="shots-grid">
-        <article class="shot-card">
-          <button type="button" class="shot-trigger" data-lightbox-src="./screenshots/lock-screen.png" data-lightbox-cap="Lock Screen · Crisp GPU clock &amp; live alerts sleeping at 0 FPS IDLE">
-            <img src="./screenshots/lock-screen.png" alt="MozartLauncher lock screen showing clock, notifications, and 0 FPS idle indicator" loading="lazy" />
-            <span class="shot-zoom-hint">Inspect</span>
+        <article class="shot-item">
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/lock-screen.png" data-lightbox-cap="Lock Screen · 0 FPS idle clock &amp; swipeable alerts">
+            <img src="./screenshots/lock-screen.png" alt="Mozart Launcher lock screen" loading="lazy" />
           </button>
-          <div class="shot-badge">0 FPS · IDLE</div>
-          <h3>Lock Screen Clock &amp; Alerts</h3>
-          <p>Updates strictly once per minute with a single GPU frame, then cancels Choreographer until touch or unlock. Long-press the clock to toggle diagnostics.</p>
+          <div class="shot-meta">LOCK SCREEN</div>
+          <h3>Minimal Clock &amp; Notification Stack</h3>
+          <p>Updates once per minute with a single rendered frame, then halts Choreographer callbacks until touch. Long-press the clock to reveal the FPS HUD.</p>
         </article>
 
-        <article class="shot-card">
-          <button type="button" class="shot-trigger" data-lightbox-src="./screenshots/home-launcher.png" data-lightbox-cap="Favorites Home · Nested inline alerts, 120 FPS Gaussian Wave &amp; 1-tap Favorites">
-            <img src="./screenshots/home-launcher.png" alt="MozartLauncher Favorites list with inline notifications and Gaussian Alphabet Wave" loading="lazy" />
-            <span class="shot-zoom-hint">Inspect</span>
+        <article class="shot-item">
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/home-launcher.png" data-lightbox-cap="Home · Pinned Favorites, inline alerts &amp; 120 Hz Alphabet Wave">
+            <img src="./screenshots/home-launcher.png" alt="Mozart Launcher Favorites and Alphabet Wave" loading="lazy" />
           </button>
-          <div class="shot-badge">120 FPS · GAUSSIAN WAVE</div>
-          <h3>Niagara Favorites &amp; Wave</h3>
-          <p>Clean vertical Favorites with inline notifications nested directly beneath apps, plus a 120 FPS spring-glided Gaussian Alphabet Wave (★ A–Z).</p>
+          <div class="shot-meta">HOME &amp; WAVE</div>
+          <h3>Niagara Favorites &amp; Alphabet Rail</h3>
+          <p>Pin everyday apps cleanly on home, read inline notifications beneath each app row, or glide along the frosted right-edge A–Z rail at 120 Hz.</p>
         </article>
 
-        <article class="shot-card">
-          <button type="button" class="shot-trigger" data-lightbox-src="./screenshots/search-active.png" data-lightbox-cap="Instant Search &amp; Math · Prefix-first filtering &amp; real-time calculator">
-            <img src="./screenshots/search-active.png" alt="MozartLauncher live search and instant math at 120 FPS" loading="lazy" />
-            <span class="shot-zoom-hint">Inspect</span>
+        <article class="shot-item">
+          <button type="button" class="shot-frame" data-lightbox-src="./screenshots/search-active.png" data-lightbox-cap="Search · Prefix filtering, inline calculator &amp; one-tap pinning">
+            <img src="./screenshots/search-active.png" alt="Mozart Launcher live search and calculator" loading="lazy" />
           </button>
-          <div class="shot-badge">INSTANT LAUNCH &amp; MATH</div>
-          <h3>Instant Search &amp; Calculator</h3>
-          <p>Prefix-first app search paired with built-in arithmetic evaluation, 1-tap ☆ pinning, and swipe-right Pop-Up menus for real Android app shortcuts.</p>
+          <div class="shot-meta">SEARCH &amp; POP-UPS</div>
+          <h3>Instant Filtering &amp; App Actions</h3>
+          <p>Type to filter apps or evaluate arithmetic expressions immediately. Swipe right or long-press any app row for real Android shortcuts and pinning.</p>
         </article>
       </div>
     </section>
 
-    <!-- Editorial Bento Architecture + Icon Showcase -->
+    <!-- Architecture & Standing Show Airedale Silhouette -->
     <section class="section" id="architecture">
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">Under the Hood</div>
-          <h2>Engineered like a game engine, tuned for battery.</h2>
+          <div class="eyebrow">ENGINEERING</div>
+          <h2>Built like a GPU renderer, disciplined like a show terrier.</h2>
         </div>
-        <p>Every allocation, draw call, and VSync callback is accounted for from cold launch down to 0 FPS rest.</p>
+        <p>Focused posture at rest, immediate responsiveness in motion.</p>
       </div>
 
-      <div class="bento-grid">
-        <!-- Bento 1: Icon Mark Showcase -->
-        <article class="bento-card wide" id="icon">
-          <div class="icon-showcase-wrap">
-            <div>
-              <span class="bento-tag tan">The Mozart Mark · Airedale Terrier</span>
-              <h3>Side-profile Airedale emblem across every Android mask</h3>
-              <p>
-                Built as a pure Android Adaptive Icon (<code>ic_launcher_fg</code> + radial obsidian <code>ic_launcher_bg</code> + Android 13 <code>monochrome</code> layer). The brick skull, flat straight muzzle, folded V-ear, rectangular beard, and glacier collar glint sit strictly inside Android's 66dp safe reticle so Circle, Squircle, and Rounded masks never clip a line.
-              </p>
+      <div class="arch-grid">
+        <div class="arch-list">
+          <div class="arch-row">
+            <h3>Demand-Driven Choreographer &amp; LTPO Rate Control</h3>
+            <p><code>FrameScheduler</code> only requests VSync callbacks while springs or gestures are unsettled. When motion reaches rest, scheduling stops completely and <code>Surface.setFrameRate(0f)</code> releases display refresh demand.</p>
+          </div>
+          <div class="arch-row">
+            <h3>Instanced OpenGL ES 3.0 SDF Pipeline</h3>
+            <p>Custom <code>EGL14</code> surface threads draw rounded surfaces, hairline borders, shadows, squircle icons, and glyph atlases across two Z-ordered passes with zero per-frame heap allocations.</p>
+          </div>
+          <div class="arch-row">
+            <h3>Android 10–15 Platform Compatibility</h3>
+            <p>Runs cleanly from API 29 upward with Material You dynamic accents on Android 12+, seamless VRR hints, and predictive back support via <code>OnBackInvokedDispatcher</code> on Android 13+.</p>
+          </div>
+          <div class="arch-row">
+            <h3>Deterministic Signing &amp; In-App Self-Updater</h3>
+            <p>Every CI release is deterministically signed with V1+V2+V3 schemes, published alongside <code>SHA256SUMS.txt</code>, and upgradable in-app via Android's <code>PackageInstaller.Session</code>.</p>
+          </div>
+        </div>
+
+        <div class="silhouette-panel">
+          <svg viewBox="0 0 460 390" fill="none" role="img" aria-label="Show-stance standing Airedale Terrier monochrome profile">
+            <line x1="64" y1="359" x2="422" y2="359" stroke="#EFECE6" stroke-opacity="0.16" stroke-width="1" />
+            <path stroke="#EFECE6" stroke-opacity="0.28" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"
+              d="M298,235 L298,337 C304,341 307,348 304,352 L281,352 C279,347 280,337 281,325 L279,237" />
+            <path stroke="#EFECE6" stroke-opacity="0.28" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"
+              d="M154,213 C153,237 159,257 166,273 L151,335 C158,340 161,347 159,351 L138,351" />
+            <path stroke="#EFECE6" stroke-opacity="0.88" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
+              d="M106,56 C110,54 114,55 116,60 C118,82 121,108 125,134 C175,134 228,132 258,116 C278,102 295,64 306,28 C315,22 332,22.5 340,28 L368,30 L418,36.5 C422,37.5 424,40.5 423,46 L420,54 L412,56 C419,68 423,81 420,92 C418,97 413,98 406,97 C391,95 376,92 364,92.5 C358,93 355,94.5 352,97 C343,124 340,160 342,190 C343,212 336,228 326,238 L327,342 C335,347 339,353 336,357 L306,357 C303,352 305,343 306,331 L302,234 C278,241 248,239 220,225 C192,211 170,207 150,213 C143,235 146,255 154,273 L132,340 C140,345 144,352 141,357 L114,357 C111,351 113,339 116,327 L118,273 C99,245 88,208 88,170 C88,138 95,111 100,91 C102,75 104,65 106,56 Z" />
+            <path stroke="#EFECE6" stroke-opacity="0.88" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"
+              d="M340,28 C345,37 346,52 339,64 C337,67 333,67 330,64 C321,55 313,43 306,31" />
+            <ellipse cx="362" cy="40" rx="2.1" ry="1.3" fill="#EFECE6" />
+          </svg>
+          <div class="silhouette-footer">
+            <span>AIREDALE TERRIER · SHOW STACK PROFILE</span>
+            <span>MONOCHROME VECTOR</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Color Identity / Adaptive Masks -->
+      <div class="icon-row" id="icon">
+        <div>
+          <h3>Two-Tone Show Profile Icon</h3>
+          <p>
+            Sculpted strictly in two tones—warm alabaster on deep charcoal—following classic show terrier proportions: flat brick skull, proud arched neck, folded V-ear, and swept furnishings centered inside Android's 66dp safe reticle, plus a dedicated Android 13+ monochrome mask.
+          </p>
+        </div>
+        <div class="masks-grid" aria-label="Adaptive icon mask previews">
+          <div class="mask-card">
+            <div class="mask-shape circle">
+              <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-mark-two-tone" /></svg>
             </div>
-            <div class="icon-masks-grid" aria-label="Adaptive icon shape previews">
-              <div class="icon-mask-tile">
-                <div class="mask-frame circle">
-                  <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-icon-color" /></svg>
-                </div>
-                <span class="icon-mask-label">Circle</span>
-              </div>
-              <div class="icon-mask-tile">
-                <div class="mask-frame squircle">
-                  <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-icon-color" /></svg>
-                </div>
-                <span class="icon-mask-label">Squircle</span>
-              </div>
-              <div class="icon-mask-tile">
-                <div class="mask-frame rounded">
-                  <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-icon-color" /></svg>
-                </div>
-                <span class="icon-mask-label">Rounded</span>
-              </div>
-              <div class="icon-mask-tile">
-                <div class="mask-frame mono">
-                  <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-icon-mono" /></svg>
-                </div>
-                <span class="icon-mask-label">Mono (13+)</span>
-              </div>
+            <span class="mask-label">Circle</span>
+          </div>
+          <div class="mask-card">
+            <div class="mask-shape squircle">
+              <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-mark-two-tone" /></svg>
             </div>
+            <span class="mask-label">Squircle</span>
           </div>
-        </article>
-
-        <!-- Bento 2: Demand-Driven VSync -->
-        <article class="bento-card wide">
-          <div>
-            <span class="bento-tag">0 FPS ↔ 120 FPS · Demand-Driven VSync</span>
-            <h3>Zero frame scheduling while nothing moves</h3>
-            <p>
-              <code>FrameScheduler</code> only requests <code>Choreographer</code> callbacks when a spring, gesture, or scroll velocity is unsettled. The frame motion completes, VSync stops completely and <code>Surface.setFrameRate(0f)</code> signals LTPO panels to drop power consumption.
-            </p>
+          <div class="mask-card">
+            <div class="mask-shape rounded">
+              <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-mark-two-tone" /></svg>
+            </div>
+            <span class="mask-label">Rounded</span>
           </div>
-          <div class="vsync-diagram">
-            <svg viewBox="0 0 760 92" fill="none" role="img" aria-label="Demand-driven frame timeline jumping to 120 Hz on interaction and dropping to 0 FPS at rest">
-              <line x1="20" y1="62" x2="740" y2="62" stroke="#8ac7ff" stroke-opacity="0.22" stroke-width="1" />
-              <!-- Idle segment -->
-              <path d="M20,62 L190,62" stroke="#92a2bc" stroke-opacity="0.55" stroke-width="2" />
-              <!-- Surge to 120 Hz -->
-              <path d="M190,62 C210,62 215,24 235,24 L430,24 C455,24 468,62 490,62 L740,62" stroke="#8ac7ff" stroke-width="2.4" stroke-linecap="round" />
-              <!-- 120Hz VSync ticks -->
-              <g stroke="#dca96e" stroke-opacity="0.82" stroke-width="1.4">
-                <line x1="242" y1="31" x2="242" y2="57" /><line x1="258" y1="31" x2="258" y2="57" />
-                <line x1="274" y1="31" x2="274" y2="57" /><line x1="290" y1="31" x2="290" y2="57" />
-                <line x1="306" y1="31" x2="306" y2="57" /><line x1="322" y1="31" x2="322" y2="57" />
-                <line x1="338" y1="31" x2="338" y2="57" /><line x1="354" y1="31" x2="354" y2="57" />
-                <line x1="370" y1="31" x2="370" y2="57" /><line x1="386" y1="31" x2="386" y2="57" />
-                <line x1="402" y1="31" x2="402" y2="57" /><line x1="418" y1="31" x2="418" y2="57" />
-              </g>
-              <text x="68" y="49" fill="#92a2bc" font-family="monospace" font-size="11">0 FPS · SLEEPING</text>
-              <text x="275" y="16" fill="#8ac7ff" font-family="monospace" font-size="11" font-weight="600">TOUCH / SPRING · 120 HZ BURST</text>
-              <text x="548" y="49" fill="#92a2bc" font-family="monospace" font-size="11">SETTLED · 0 FPS + LTPO HINT</text>
-            </svg>
+          <div class="mask-card">
+            <div class="mask-shape mono">
+              <svg viewBox="0 0 108 108" aria-hidden="true"><use href="#airedale-mark-mono" /></svg>
+            </div>
+            <span class="mask-label">Mono (13+)</span>
           </div>
-        </article>
-
-        <!-- Bento 3 & 4 -->
-        <article class="bento-card half">
-          <div>
-            <span class="bento-tag">GPU-1st Pipeline</span>
-            <h3>2–3 Instanced Draw Calls</h3>
-            <p>
-              Custom <code>EGL14</code> + GLSL 300 es analytical SDF shaders draw rounded glass surfaces, hairline borders, shadows, squircle icons, and glyph atlases with zero per-frame heap allocations across Base + Overlay Z layers.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card half">
-          <div>
-            <span class="bento-tag tan">Niagara Ergonomics</span>
-            <h3>Thumb-Zone First</h3>
-            <p>
-              Slide your thumb down the high-contrast frosted Alphabet Rail, swipe right on any app for real Android shortcuts and Favorites pinning, or tap the bottom-left <strong>Home</strong> pill to jump straight to Default Home settings.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card half">
-          <div>
-            <span class="bento-tag">Android 10–15 Ready</span>
-            <h3>Progressive Platform Polish</h3>
-            <p>
-              Supports <code>minSdk 29</code> cleanly while activating Material You dynamic accents on Android 12+, seamless VRR switching, and Android 13+ predictive back gestures via <code>OnBackInvokedDispatcher</code>.
-            </p>
-          </div>
-        </article>
-
-        <article class="bento-card half">
-          <div>
-            <span class="bento-tag tan">Always Fresh</span>
-            <h3>Verified V2/V3 Signed CI</h3>
-            <p>
-              Every push to <code>main</code> runs JVM unit tests, Android Lint, R8 shrinking (~158 KB single-dex), deterministic V2/V3 keystore signing, and live GitHub Pages deployment.
-            </p>
-          </div>
-        </article>
+        </div>
       </div>
     </section>
 
-    <!-- Install & Android 13 Guide -->
-    <section class="section" id="install">
+    <!-- Install & Reliable Upgrades -->
+    <section class="section" id="install" style="border-bottom: 0;">
       <div class="section-head">
         <div>
-          <div class="section-eyebrow">Quick Setup</div>
-          <h2>Install or upgrade cleanly in 30 seconds.</h2>
+          <div class="eyebrow">INSTALLATION &amp; UPDATES</div>
+          <h2>Three reliable ways to stay current.</h2>
         </div>
-        <p>First install takes 3 taps. Future upgrades stay in-place without wiping Favorites or permissions.</p>
+        <p>Consistent V1+V2+V3 signing preserves your pinned Favorites and Notification Access across every release.</p>
       </div>
 
-      <div class="steps-grid">
-        <div class="step-card">
-          <div class="step-num">1</div>
-          <h3>Download &amp; Update In-Place</h3>
-          <p>Tap <strong>Download Signed APK</strong> above. Upgrading on Android 13? First tap <strong>Home</strong> (bottom-left in Mozart) to switch temporarily to your stock launcher—then install over Mozart to keep your Favorites and Notification Access intact.</p>
+      <div class="install-grid">
+        <div class="install-col">
+          <div class="install-step">01 · IN-APP SELF-UPDATER</div>
+          <h3>Update inside Mozart</h3>
+          <p>Tap <strong>Update</strong> at the bottom-left on Home. Mozart fetches <code>build-info.json</code>, verifies the SHA-256 digest, and commits the update via Android's <code>PackageInstaller.Session</code> with full error status codes.</p>
         </div>
 
-        <div class="step-card">
-          <div class="step-num">2</div>
-          <h3>Choose Default Home</h3>
-          <p>Press your system Home gesture or button and set <strong>Mozart</strong> as your default Home app (or swap anytime via the bottom-left <strong>Home</strong> pill).</p>
+        <div class="install-col">
+          <div class="install-step">02 · RELEASES &amp; OBTAINIUM</div>
+          <h3>GitHub Releases</h3>
+          <p>Every push to <code>main</code> publishes a tagged release with the APK and <code>SHA256SUMS.txt</code>. Add <code>https://github.com/OpenToInnovate/MozartLauncher</code> to <strong>Obtainium</strong> to track updates outside mobile browsers.</p>
         </div>
 
-        <div class="step-card">
-          <div class="step-num">3</div>
-          <h3>Unlock Live Alerts (Android 13+)</h3>
-          <p>Tap <strong>1. Settings</strong> on Mozart's prompt, then <strong>2. Unlock (⋮)</strong> → top-right <em>⋮ → Allow restricted settings</em> in App Info so inline notifications activate.</p>
+        <div class="install-col">
+          <div class="install-step">03 · ANDROID 13 NOTES</div>
+          <h3>Home Switch &amp; Alerts</h3>
+          <p>If Android blocks updating the active Home app in-place, tap <strong>Home</strong> (bottom-left) to step back to your stock launcher temporarily. Unlock alerts via <strong>1. Settings</strong> then <strong>2. Unlock (⋮)</strong> → <em>Allow restricted settings</em>.</p>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- Click-to-Zoom Screenshot Lightbox -->
   <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview">
     <div class="lightbox-inner">
-      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close preview">×</button>
+      <button type="button" class="lightbox-close" id="lightbox-close" aria-label="Close">×</button>
       <img id="lightbox-img" src="" alt="" />
       <p class="lightbox-cap" id="lightbox-cap"></p>
     </div>
@@ -1427,91 +1002,68 @@
   <footer>
     <div class="container footer-inner">
       <div class="footer-brand">
-        <span class="brand-mark" style="width:26px;height:26px;border-radius:7px;">
-          <svg aria-hidden="true"><use href="#airedale-icon-color" /></svg>
+        <span class="brand-mark" style="width:24px;height:24px;border-radius:6px;">
+          <svg aria-hidden="true"><use href="#airedale-mark-two-tone" /></svg>
         </span>
-        <span>MozartLauncher · <span id="footer-build">Open Source Android Launcher</span></span>
+        <span>Mozart Launcher · <span id="footer-build">Open Source Android Home</span></span>
       </div>
       <div class="footer-links">
-        <a href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">GitHub Repository</a>
-        <a href="https://github.com/OpenToInnovate/MozartLauncher/actions" target="_blank" rel="noopener">CI Builds</a>
-        <a href="https://github.com/OpenToInnovate/MozartLauncher/blob/main/LICENSE" target="_blank" rel="noopener">Apache 2.0 License</a>
+        <a href="https://github.com/OpenToInnovate/MozartLauncher" target="_blank" rel="noopener">Repository</a>
+        <a href="https://github.com/OpenToInnovate/MozartLauncher/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/OpenToInnovate/MozartLauncher/blob/main/LICENSE" target="_blank" rel="noopener">Apache 2.0</a>
       </div>
     </div>
   </footer>
 
   <script>
     (function () {
-      // 1. Live build-info.json hydration with cache-busted APK download link
       fetch('./build-info.json?t=' + Date.now(), { cache: 'no-store' })
         .then(function (res) { return res.ok ? res.json() : null; })
         .then(function (info) {
           if (!info) return;
           var cacheSuffix = info.versionCode ? '?v=' + info.versionCode : '';
           if (info.apkFile) {
-            var apkHref = './' + info.apkFile + cacheSuffix;
+            var pagesHref = './' + info.apkFile + cacheSuffix;
             var btn = document.getElementById('apk-download-btn');
             if (btn) {
-              btn.setAttribute('href', apkHref);
+              btn.setAttribute('href', pagesHref);
               btn.setAttribute('download', info.apkFile);
             }
             var navBtn = document.getElementById('nav-download-btn');
             if (navBtn) {
-              navBtn.setAttribute('href', apkHref);
+              navBtn.setAttribute('href', pagesHref);
               navBtn.setAttribute('download', info.apkFile);
+            }
+            var relBtn = document.getElementById('release-download-btn');
+            if (relBtn && info.releaseUrl) {
+              relBtn.setAttribute('href', info.releaseUrl);
             }
           }
           if (info.version && info.buildNumber) {
-            var verText = 'v' + info.version + ' (build ' + info.buildNumber + ')';
+            var verShort = 'v' + info.version + '-b' + info.buildNumber;
             var labelEl = document.getElementById('apk-download-label');
-            if (labelEl) {
-              labelEl.textContent = 'Download v' + info.version + '-b' + info.buildNumber + ' (1-Click)';
-            }
+            if (labelEl) labelEl.textContent = 'Download ' + verShort;
             var navVer = document.getElementById('nav-version');
-            if (navVer) navVer.textContent = 'v' + info.version + '-b' + info.buildNumber;
+            if (navVer) navVer.textContent = verShort;
             var metaVer = document.getElementById('meta-version');
-            if (metaVer) metaVer.textContent = verText;
+            if (metaVer) metaVer.textContent = verShort + ' (code ' + (info.versionCode || '') + ')';
           }
           if (info.apkKb) {
-            var sizeStr = info.apkKb + ' KB signed V3 APK';
             var metaSize = document.getElementById('meta-size');
-            if (metaSize) metaSize.textContent = sizeStr;
+            if (metaSize) metaSize.textContent = info.apkKb + ' KB signed APK';
             var kpiSize = document.getElementById('kpi-size');
             if (kpiSize) kpiSize.textContent = info.apkKb + ' KB';
           }
           if (info.commit) {
             var metaCommit = document.getElementById('meta-commit');
-            if (metaCommit) metaCommit.innerHTML = 'Build <code>' + info.commit + '</code>';
+            if (metaCommit) metaCommit.textContent = 'Commit ' + info.commit;
             var footerBuild = document.getElementById('footer-build');
             if (footerBuild) {
-              footerBuild.textContent = 'Latest CI commit ' + info.commit + ' · v' + (info.version || '0.1.0') + '-b' + (info.buildNumber || '');
+              footerBuild.textContent = 'v' + (info.version || '0.1.0') + '-b' + (info.buildNumber || '') + ' (' + info.commit + ')';
             }
           }
         })
         .catch(function () {});
-
-      // 2. Hero stage tabs + interactive 0 FPS <-> 120 FPS simulated telemetry badge
-      var hud = document.getElementById('telemetry-hud');
-      var hudText = document.getElementById('telemetry-text');
-      var idleTimer = null;
-
-      function wakeTelemetry(hzText) {
-        if (!hud || !hudText) return;
-        hud.classList.add('active');
-        hudText.textContent = hzText || '120 FPS · ACTIVE';
-        if (idleTimer) clearTimeout(idleTimer);
-        idleTimer = setTimeout(function () {
-          hud.classList.remove('active');
-          hudText.textContent = '0 FPS · IDLE';
-        }, 360);
-      }
-
-      var heroStage = document.getElementById('hero-stage');
-      if (heroStage) {
-        heroStage.addEventListener('pointermove', function () {
-          wakeTelemetry('120 FPS · SPRING');
-        }, { passive: true });
-      }
 
       var stageTabs = document.querySelectorAll('[data-stage-tab]');
       var stageImgs = document.querySelectorAll('[data-stage-img]');
@@ -1526,29 +1078,9 @@
           stageImgs.forEach(function (img) {
             img.classList.toggle('active', img.getAttribute('data-stage-img') === idx);
           });
-          wakeTelemetry('120 FPS · TRANSITION');
         });
       });
 
-      // 3. Scroll-triggered full-body Airedale blueprint stroke reveal
-      var blueprintBand = document.getElementById('blueprint-band');
-      if (blueprintBand) {
-        if ('IntersectionObserver' in window) {
-          var io = new IntersectionObserver(function (entries) {
-            entries.forEach(function (entry) {
-              if (entry.isIntersecting) {
-                blueprintBand.classList.add('in-view');
-                io.disconnect();
-              }
-            });
-          }, { threshold: 0.25 });
-          io.observe(blueprintBand);
-        } else {
-          blueprintBand.classList.add('in-view');
-        }
-      }
-
-      // 4. Screenshot Lightbox Modal
       var lightbox = document.getElementById('lightbox');
       var lightboxImg = document.getElementById('lightbox-img');
       var lightboxCap = document.getElementById('lightbox-cap');
@@ -1562,7 +1094,7 @@
         btn.addEventListener('click', function () {
           if (!lightbox || !lightboxImg || !lightboxCap) return;
           lightboxImg.setAttribute('src', btn.getAttribute('data-lightbox-src'));
-          lightboxImg.setAttribute('alt', btn.getAttribute('data-lightbox-cap') || 'MozartLauncher screenshot');
+          lightboxImg.setAttribute('alt', btn.getAttribute('data-lightbox-cap') || 'Mozart Launcher screenshot');
           lightboxCap.textContent = btn.getAttribute('data-lightbox-cap') || '';
           lightbox.classList.add('open');
         });

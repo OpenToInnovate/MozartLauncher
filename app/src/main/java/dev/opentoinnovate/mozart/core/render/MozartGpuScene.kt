@@ -90,6 +90,7 @@ class MozartGpuScene(
     private var popupApp: AppEntry? = null
     private var popupShortcuts: List<AppShortcutItem> = emptyList()
     private var showDiagnostics = false
+    private var hasAvailableUpdate = false
 
     @Volatile
     var latestHitTestInput: LayoutEngine.SceneInput? = null
@@ -180,6 +181,13 @@ class MozartGpuScene(
     fun toggleDiagnostics(): Boolean {
         showDiagnostics = !showDiagnostics
         return showDiagnostics
+    }
+
+    fun setHasAvailableUpdate(available: Boolean) {
+        if (hasAvailableUpdate != available) {
+            hasAvailableUpdate = available
+            publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+        }
     }
 
     fun setLockedImmediate(locked: Boolean) {
@@ -620,7 +628,8 @@ class MozartGpuScene(
             showDiagnostics = showDiagnostics,
             telemetry = telemetry,
             nowMillis = System.currentTimeMillis(),
-            notifSwipeOffsetForKey = { key -> notifSwipeSprings[key]?.value ?: 0f }
+            notifSwipeOffsetForKey = { key -> notifSwipeSprings[key]?.value ?: 0f },
+            hasAvailableUpdate = hasAvailableUpdate
         )
     }
 }
