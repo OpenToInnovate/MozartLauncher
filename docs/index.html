@@ -433,7 +433,7 @@
         <span>·</span>
         <span id="meta-version">v0.1.0</span>
         <span>·</span>
-        <span id="meta-size">~2.5 MB debug APK</span>
+        <span id="meta-size">Signed release APK</span>
         <span>·</span>
         <span id="meta-commit">CI auto-published</span>
       </div>
@@ -530,12 +530,24 @@
   </footer>
 
   <script>
-    fetch('./build-info.json', { cache: 'no-store' })
+    fetch('./build-info.json?t=' + Date.now(), { cache: 'no-store' })
       .then(function (res) { return res.ok ? res.json() : null; })
       .then(function (info) {
         if (!info) return;
-        if (info.version) document.getElementById('meta-version').textContent = 'v' + info.version;
-        if (info.apkSizeMb) document.getElementById('meta-size').textContent = info.apkSizeMb + ' MB APK';
+        if (info.apkFile) {
+          var btn = document.getElementById('apk-download-btn');
+          btn.setAttribute('href', './' + info.apkFile);
+          btn.setAttribute('download', info.apkFile);
+        }
+        if (info.version) {
+          var ver = 'v' + info.version + (info.buildNumber ? ' (build ' + info.buildNumber + ')' : '');
+          document.getElementById('meta-version').textContent = ver;
+        }
+        if (info.apkKb && info.apkKb < 1024) {
+          document.getElementById('meta-size').textContent = info.apkKb + ' KB signed APK';
+        } else if (info.apkSizeMb) {
+          document.getElementById('meta-size').textContent = info.apkSizeMb + ' MB signed APK';
+        }
         if (info.commit) {
           document.getElementById('meta-commit').innerHTML = 'Build <code>' + info.commit + '</code>';
         }

@@ -30,4 +30,4 @@ A minimalistic, GPU-first Android application launcher built around a custom **O
 ./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
-Debug APK output: `app/build/outputs/apk/debug/app-debug.apk` (also published directly to GitHub Pages by CI on every push to `main`).
+CI builds a consistently signed, R8-shrunk release APK (`dev.opentoinnovate.mozart`) and publishes it directly to GitHub Pages on every push to `main`.

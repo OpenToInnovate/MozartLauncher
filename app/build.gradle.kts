@@ -3,6 +3,19 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val mozartVersionCode = System.getenv("MOZART_VERSION_CODE")?.toIntOrNull()
+    ?: (project.findProperty("mozartVersionCode")?.toString()?.toIntOrNull() ?: 2)
+
+val keystorePath = System.getenv("MOZART_KEYSTORE_PATH")
+val keystorePassword = System.getenv("MOZART_KEYSTORE_PASSWORD")
+val keyAliasValue = System.getenv("MOZART_KEY_ALIAS")
+val keyPasswordValue = System.getenv("MOZART_KEY_PASSWORD")
+val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
+    !keystorePassword.isNullOrBlank() &&
+    !keyAliasValue.isNullOrBlank() &&
+    !keyPasswordValue.isNullOrBlank() &&
+    file(keystorePath).exists()
+
 android {
     namespace = "dev.opentoinnovate.mozart"
     compileSdk = 35
@@ -11,8 +24,22 @@ android {
         applicationId = "dev.opentoinnovate.mozart"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
+        versionCode = mozartVersionCode
         versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(keystorePath!!)
+                storePassword = keystorePassword
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
+        }
     }
 
     buildTypes {
@@ -23,6 +50,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
         debug {
             applicationIdSuffix = ".debug"

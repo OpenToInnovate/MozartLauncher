@@ -32,41 +32,76 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Run unit tests, build debug APK & lint
-        run: ./gradlew testDebugUnitTest assembleDebug lintDebug
+      - name: Decode release keystore
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          MOZART_KEYSTORE_BASE64: ${{ secrets.MOZART_KEYSTORE_BASE64 }}
+        run: |
+          echo "$MOZART_KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/mozart-release.jks"
+          echo "MOZART_KEYSTORE_PATH=${{ runner.temp }}/mozart-release.jks" >> "$GITHUB_ENV"
+          echo "MOZART_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
-      - name: Upload debug APK artifact
+      - name: Run unit tests, build signed release APK & lint
+        env:
+          MOZART_KEYSTORE_PASSWORD: ${{ secrets.MOZART_KEYSTORE_PASSWORD }}
+          MOZART_KEY_ALIAS: ${{ secrets.MOZART_KEY_ALIAS }}
+          MOZART_KEY_PASSWORD: ${{ secrets.MOZART_KEY_PASSWORD }}
+        run: |
+          if [ -n "${MOZART_KEYSTORE_PATH:-}" ]; then
+            ./gradlew testDebugUnitTest assembleRelease lintDebug
+          else
+            ./gradlew testDebugUnitTest assembleDebug lintDebug
+          fi
+
+      - name: Verify signed release APK
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK_PATH"
+          rm -f "${{ runner.temp }}/mozart-release.jks"
+
+      - name: Upload release APK artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@v4
         with:
-          name: mozart-launcher-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: mozart-launcher-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
       - name: Setup Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v5
 
-      - name: Assemble GitHub Pages site with 1-click APK
+      - name: Assemble GitHub Pages site with versioned 1-click release APK
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
           rm -rf _site
           mkdir -p _site
           cp -r docs/* _site/
           touch _site/.nojekyll
-          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          cp "$APK_PATH" _site/MozartLauncher-latest.apk
-          APK_BYTES=$(wc -c < _site/MozartLauncher-latest.apk | tr -d ' ')
+          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VERSIONED_APK="MozartLauncher-v0.1.0-b${GITHUB_RUN_NUMBER}.apk"
+          cp "$APK_PATH" "_site/${VERSIONED_APK}"
+          cp "$APK_PATH" "_site/MozartLauncher-latest.apk"
+          APK_BYTES=$(wc -c < "_site/${VERSIONED_APK}" | tr -d ' ')
+          APK_KB=$(awk "BEGIN { printf \"%.0f\", $APK_BYTES / 1024 }")
           APK_MB=$(awk "BEGIN { printf \"%.2f\", $APK_BYTES / 1048576 }")
           SHORT_SHA="${GITHUB_SHA::7}"
           BUILT_AT=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
           cat > _site/build-info.json <<EOF
           {
             "version": "0.1.0",
+            "versionCode": $VERSION_CODE,
+            "buildNumber": $GITHUB_RUN_NUMBER,
             "commit": "$SHORT_SHA",
             "builtAt": "$BUILT_AT",
-            "apkFile": "MozartLauncher-latest.apk",
+            "apkFile": "$VERSIONED_APK",
             "apkBytes": $APK_BYTES,
-            "apkSizeMb": "$APK_MB"
+            "apkKb": $APK_KB,
+            "apkSizeMb": "$APK_MB",
+            "signedRelease": true
           }
           EOF
           ls -lh _site/
