@@ -457,11 +457,11 @@ class LayoutEngine {
 
             for (i in firstIdx..lastIdx) {
                 val rowTop = listTop + i * rowH - scrollY
-                if (rowTop + rowH < listTop - rowH || rowTop > listBottom + rowH) continue
+                if (rowTop + rowH < listTop || rowTop + rowH * 0.45f > listBottom) continue
 
-                // Edge fade near top/bottom list boundaries for clean visual polish
-                val topFade = ((rowTop + rowH - listTop) / m.dp(16f)).coerceIn(0f, 1f)
-                val botFade = ((listBottom - rowTop) / m.dp(16f)).coerceIn(0f, 1f)
+                // Smoothly fade rows before the header and floating search pill
+                val topFade = ((rowTop + rowH * 0.55f - listTop) / m.dp(20f)).coerceIn(0f, 1f)
+                val botFade = ((listBottom - (rowTop + rowH * 0.72f)) / m.dp(22f)).coerceIn(0f, 1f)
                 val rowAlpha = alpha * min(topFade, botFade)
                 if (rowAlpha <= 0.01f) continue
 
@@ -662,10 +662,12 @@ class LayoutEngine {
             val tenths = (t.lastFrameMicros / 100L).coerceAtLeast(1L)
             "${t.fps} FPS · ${tenths / 10}.${tenths % 10}ms"
         }
-        val pillW = m.dp(122f)
+        val pillW = m.dp(116f)
         val pillH = m.dp(22f)
-        val pillX = (m.width - pillW) * 0.5f
-        val pillY = m.topInset + m.dp(6f)
+        val homeCenterX = (m.dp(92f) + (m.width - m.dp(146f))) * 0.5f
+        val centerX = lerp(m.width * 0.5f, homeCenterX, input.unlockProgress.coerceIn(0f, 1f))
+        val pillX = centerX - pillW * 0.5f
+        val pillY = m.topInset + lerp(m.dp(6f), m.dp(17f), input.unlockProgress.coerceIn(0f, 1f))
         sink.drawRect(
             x = pillX,
             y = pillY,
@@ -681,12 +683,12 @@ class LayoutEngine {
         )
         sink.drawText(
             text = text,
-            x = m.width * 0.5f,
+            x = centerX,
             y = pillY + m.dp(4f),
             sizePx = m.dp(10.5f),
             color = if (t.isIdle) p.textMuted else p.accent,
             bold = true,
-            alignCenterX = m.width * 0.5f
+            alignCenterX = centerX
         )
     }
 

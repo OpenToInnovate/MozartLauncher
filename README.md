@@ -2,6 +2,14 @@
 
 A minimalistic, GPU-first Android application launcher built around a custom **OpenGL ES 3.0 + EGL14** renderer.
 
+## Screenshots
+
+| Lock Screen (`0 FPS · IDLE`) | Application Launcher | Live Search (`120 FPS`) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/lock-screen.png" width="240" alt="Lock screen clock and notifications at 0 FPS idle" /> | <img src="docs/screenshots/home-launcher.png" width="240" alt="Minimal application launcher with A-Z scrubber and search pill" /> | <img src="docs/screenshots/search-active.png" width="240" alt="Live app search with 120 FPS telemetry HUD" /> |
+
+> *Note: The `0 FPS · IDLE` / `120 FPS` telemetry pill is hidden by default and can be toggled by long-pressing the lock-screen clock.*
+
 ## Core Design
 
 - **GPU-1st Renderer:** Every card, hairline border, shadow, icon squircle, and text glyph is drawn via instanced GLSL 300 es SDF shaders in 2–3 draw calls per frame.
@@ -15,7 +23,7 @@ A minimalistic, GPU-first Android application launcher built around a custom **O
 ## Building
 
 ```bash
-./gradlew testDebugUnitTest assembleDebug
+./gradlew testDebugUnitTest assembleDebug lintDebug
 ```
 
 Debug APK output: `app/build/outputs/apk/debug/app-debug.apk` (also published by GitHub Actions on every push to `main`).
@@ -23,6 +31,6 @@ Debug APK output: `app/build/outputs/apk/debug/app-debug.apk` (also published by
 ## Device Setup
 
 1. Install the debug APK (`adb install -r app/build/outputs/apk/debug/app-debug.apk`).
-2. Press Home and choose **MozartLauncher** as your default Home app.
-3. Tap the **Enable notifications** pill (or go to *Settings → Apps → Special app access → Notification access*) to allow live notifications on the lock screen and launcher header.
+2. Press Home and choose **Mozart** as your default Home app.
+3. Tap the **Enable notification access** pill (or go to *Settings → Apps → Special app access → Notification access*) to allow live notifications on the lock screen and launcher header.
 4. *(Optional)* Long-press the lock-screen clock to toggle the `0 FPS · IDLE` / `120 FPS` telemetry pill.
