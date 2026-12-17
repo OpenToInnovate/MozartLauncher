@@ -447,58 +447,35 @@
       color: var(--text-secondary);
     }
 
-    /* Architecture + Standing Show Airedale Section */
+    /* Architecture 2x2 Swiss Grid */
     .arch-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 48px;
-      align-items: center;
-    }
-
-    .arch-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       border-top: 1px solid var(--rule);
     }
 
     .arch-row {
-      padding: 20px 0;
+      padding: 26px 28px 26px 0;
       border-bottom: 1px solid var(--rule);
+      border-right: 1px solid var(--rule);
+    }
+
+    .arch-row:nth-child(2n) {
+      padding-left: 28px;
+      padding-right: 0;
+      border-right: 0;
     }
 
     .arch-row h3 {
       font-size: 1rem;
       font-weight: 600;
       letter-spacing: -0.01em;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .arch-row p {
       font-size: 0.9rem;
       color: var(--text-secondary);
-    }
-
-    .silhouette-panel {
-      background: var(--surface);
-      border: 1px solid var(--rule);
-      border-radius: 22px;
-      padding: 28px 24px 20px;
-    }
-
-    .silhouette-panel svg {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-
-    .silhouette-footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding-top: 14px;
-      margin-top: 8px;
-      border-top: 1px solid var(--rule);
-      font-family: var(--font-mono);
-      font-size: 0.72rem;
-      color: var(--text-muted);
     }
 
     /* Identity / Adaptive Icon Strip */
@@ -711,6 +688,13 @@
       .shots-grid, .arch-grid, .icon-row, .install-grid {
         grid-template-columns: 1fr;
       }
+      .arch-row {
+        padding: 22px 0;
+        border-right: 0;
+      }
+      .arch-row:nth-child(2n) {
+        padding-left: 0;
+      }
     }
 
     @media (max-width: 560px) {
@@ -727,10 +711,10 @@
     <defs>
       <symbol id="airedale-mark-two-tone" viewBox="0 0 108 108">
         <rect width="108" height="108" fill="#0B0C0E" />
-        <path fill="#EFECE6" fill-rule="evenodd" d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2 L38.1,27.6 C40.1,32.1 42.6,36.8 45.6,39.8 C46.1,40.3 46.6,40.2 46.9,39.6 C48.8,35.4 48.4,30 46.4,26.8 Z M57.4,32.2 C59,31.2 61.2,31.4 62.2,32.6 C61,33.6 58.8,33.6 57.4,32.2 Z M76.4,28.9 L78.2,29.1 C78.1,32.6 79.3,34.7 83.8,35.3 L83.4,37 C77.7,36.3 76.3,33.5 76.4,28.9 Z" />
+        <path fill="#EFECE6" fill-rule="evenodd" d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M44.2,29.6 L45.5,29.6 L46.6,33 L45.2,33.2 Z M56.2,36.4 C57.8,35.4 60,35.6 61,36.8 C59.8,37.8 57.6,37.8 56.2,36.4 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8 L82.4,41.5 C76.9,40.8 75.5,38.1 75.6,33.7 Z" />
       </symbol>
       <symbol id="airedale-mark-mono" viewBox="0 0 108 108">
-        <path fill="#C7DCFA" fill-rule="evenodd" d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2 L38.1,27.6 C40.1,32.1 42.6,36.8 45.6,39.8 C46.1,40.3 46.6,40.2 46.9,39.6 C48.8,35.4 48.4,30 46.4,26.8 Z M57.4,32.2 C59,31.2 61.2,31.4 62.2,32.6 C61,33.6 58.8,33.6 57.4,32.2 Z M76.4,28.9 L78.2,29.1 C78.1,32.6 79.3,34.7 83.8,35.3 L83.4,37 C77.7,36.3 76.3,33.5 76.4,28.9 Z" />
+        <path fill="#C7DCFA" fill-rule="evenodd" d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M44.2,29.6 L45.5,29.6 L46.6,33 L45.2,33.2 Z M56.2,36.4 C57.8,35.4 60,35.6 61,36.8 C59.8,37.8 57.6,37.8 56.2,36.4 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8 L82.4,41.5 C76.9,40.8 75.5,38.1 75.6,33.7 Z" />
       </symbol>
     </defs>
   </svg>
@@ -791,9 +775,9 @@
       <div class="stage">
         <svg class="stage-watermark" viewBox="0 0 108 108" fill="none" aria-hidden="true">
           <path stroke="#EFECE6" stroke-width="0.65" stroke-linecap="round" stroke-linejoin="round"
-            d="M35.8,25.8 C39.4,23.6 44.8,23.8 47.8,26.2 L60.5,26.8 L81.6,29.5 C83.5,29.8 84.3,31.3 84,33.8 L83.2,37.8 L80.6,38.8 C82.4,43.2 83.4,48.2 82.6,53.6 C82.2,55.4 80.8,56.2 78.6,56 C73.2,55.4 67.6,54.6 63,54.6 C60.4,54.6 58.6,55.4 57,56.8 C53.4,61.2 54.6,70.6 60.2,79.4 C50.8,83 38.2,82.4 28.8,76.2 C31.4,63.2 32.2,47.6 31.8,35.8 C31.6,30.8 33.2,27.4 35.8,25.8 Z" />
-          <path stroke="#EFECE6" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round"
-            d="M47.8,26.2 C50,29.8 50.6,36.2 48.2,41.2 C47.5,42.6 46,42.8 44.8,41.6 C41.2,38.2 38.4,33 36.2,28.2" />
+            d="M33.6,32 L38.2,23.8 C39,22.8 40.4,23 41.2,24 L44.8,30.4 L47.6,24.8 C48.3,23.9 49.5,24.1 50.2,25 L52.8,31 L62.2,31.8 L80.8,34.4 C82.4,34.7 83.2,36.2 82.9,38.6 L82.2,42.4 L79.5,43.2 L82.8,57.6 C83.2,61.2 81.2,64.2 77.6,64 C70.8,63.4 65,61 60.8,57.2 C58.4,55.4 55.8,55.6 53.8,57.6 C50.8,62.2 51.8,71.2 57.2,80 C48.6,83.2 37.2,82.6 29.2,76.6 C30.8,64 31.4,48.2 31.2,38 C31.2,34.8 32.2,32.8 33.6,32 Z" />
+          <path stroke="#EFECE6" stroke-width="0.55" stroke-linecap="round" stroke-linejoin="round"
+            d="M39.4,26.2 L42.4,34.6 C41,35.4 38.8,35.2 37.6,34.2 Z M75.6,33.7 L77.3,33.9 C77.2,37.2 78.4,39.2 82.7,39.8" />
         </svg>
 
         <div class="device-frame">
@@ -872,62 +856,41 @@
       </div>
     </section>
 
-    <!-- Architecture & Standing Show Airedale Silhouette -->
+    <!-- Architecture 2x2 Swiss Grid -->
     <section class="section" id="architecture">
       <div class="section-head">
         <div>
           <div class="eyebrow">ENGINEERING</div>
-          <h2>Built like a GPU renderer, disciplined like a show terrier.</h2>
+          <h2>Built like a GPU renderer, disciplined from cold launch to rest.</h2>
         </div>
-        <p>Focused posture at rest, immediate responsiveness in motion.</p>
+        <p>Focused ergonomics, zero idle frame scheduling, and deterministic release engineering.</p>
       </div>
 
       <div class="arch-grid">
-        <div class="arch-list">
-          <div class="arch-row">
-            <h3>Demand-Driven Choreographer &amp; LTPO Rate Control</h3>
-            <p><code>FrameScheduler</code> only requests VSync callbacks while springs or gestures are unsettled. When motion reaches rest, scheduling stops completely and <code>Surface.setFrameRate(0f)</code> releases display refresh demand.</p>
-          </div>
-          <div class="arch-row">
-            <h3>Instanced OpenGL ES 3.0 SDF Pipeline</h3>
-            <p>Custom <code>EGL14</code> surface threads draw rounded surfaces, hairline borders, shadows, squircle icons, and glyph atlases across two Z-ordered passes with zero per-frame heap allocations.</p>
-          </div>
-          <div class="arch-row">
-            <h3>Android 10–15 Platform Compatibility</h3>
-            <p>Runs cleanly from API 29 upward with Material You dynamic accents on Android 12+, seamless VRR hints, and predictive back support via <code>OnBackInvokedDispatcher</code> on Android 13+.</p>
-          </div>
-          <div class="arch-row">
-            <h3>Deterministic Signing &amp; In-App Self-Updater</h3>
-            <p>Every CI release is deterministically signed with V1+V2+V3 schemes, published alongside <code>SHA256SUMS.txt</code>, and upgradable in-app via Android's <code>PackageInstaller.Session</code>.</p>
-          </div>
+        <div class="arch-row">
+          <h3>Demand-Driven Choreographer &amp; LTPO Rate Control</h3>
+          <p><code>FrameScheduler</code> only requests VSync callbacks while springs or gestures are unsettled. When motion reaches rest, scheduling stops completely and <code>Surface.setFrameRate(0f)</code> releases display refresh demand.</p>
         </div>
-
-        <div class="silhouette-panel">
-          <svg viewBox="0 0 460 390" fill="none" role="img" aria-label="Show-stance standing Airedale Terrier monochrome profile">
-            <line x1="64" y1="359" x2="422" y2="359" stroke="#EFECE6" stroke-opacity="0.16" stroke-width="1" />
-            <path stroke="#EFECE6" stroke-opacity="0.28" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"
-              d="M298,235 L298,337 C304,341 307,348 304,352 L281,352 C279,347 280,337 281,325 L279,237" />
-            <path stroke="#EFECE6" stroke-opacity="0.28" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"
-              d="M154,213 C153,237 159,257 166,273 L151,335 C158,340 161,347 159,351 L138,351" />
-            <path stroke="#EFECE6" stroke-opacity="0.88" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"
-              d="M106,56 C110,54 114,55 116,60 C118,82 121,108 125,134 C175,134 228,132 258,116 C278,102 295,64 306,28 C315,22 332,22.5 340,28 L368,30 L418,36.5 C422,37.5 424,40.5 423,46 L420,54 L412,56 C419,68 423,81 420,92 C418,97 413,98 406,97 C391,95 376,92 364,92.5 C358,93 355,94.5 352,97 C343,124 340,160 342,190 C343,212 336,228 326,238 L327,342 C335,347 339,353 336,357 L306,357 C303,352 305,343 306,331 L302,234 C278,241 248,239 220,225 C192,211 170,207 150,213 C143,235 146,255 154,273 L132,340 C140,345 144,352 141,357 L114,357 C111,351 113,339 116,327 L118,273 C99,245 88,208 88,170 C88,138 95,111 100,91 C102,75 104,65 106,56 Z" />
-            <path stroke="#EFECE6" stroke-opacity="0.88" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"
-              d="M340,28 C345,37 346,52 339,64 C337,67 333,67 330,64 C321,55 313,43 306,31" />
-            <ellipse cx="362" cy="40" rx="2.1" ry="1.3" fill="#EFECE6" />
-          </svg>
-          <div class="silhouette-footer">
-            <span>AIREDALE TERRIER · SHOW STACK PROFILE</span>
-            <span>MONOCHROME VECTOR</span>
-          </div>
+        <div class="arch-row">
+          <h3>Instanced OpenGL ES 3.0 SDF Pipeline</h3>
+          <p>Custom <code>EGL14</code> surface threads draw rounded surfaces, hairline borders, shadows, squircle icons, and glyph atlases across two Z-ordered passes with zero per-frame heap allocations.</p>
+        </div>
+        <div class="arch-row">
+          <h3>Android 10–15 Platform Compatibility</h3>
+          <p>Runs cleanly from API 29 upward with Material You dynamic accents on Android 12+, seamless VRR hints, and predictive back support via <code>OnBackInvokedDispatcher</code> on Android 13+.</p>
+        </div>
+        <div class="arch-row">
+          <h3>Deterministic Signing &amp; In-App Self-Updater</h3>
+          <p>Every CI release is deterministically signed with V1+V2+V3 schemes, published alongside <code>SHA256SUMS.txt</code>, and upgradable in-app via Android's <code>PackageInstaller.Session</code>.</p>
         </div>
       </div>
 
       <!-- Two-Color Identity / Adaptive Masks -->
       <div class="icon-row" id="icon">
         <div>
-          <h3>Two-Tone Show Profile Icon</h3>
+          <h3>Two-Tone Raised-Ear Airedale Emblem</h3>
           <p>
-            Sculpted strictly in two tones—warm alabaster on deep charcoal—following classic show terrier proportions: flat brick skull, proud arched neck, folded V-ear, and swept furnishings centered inside Android's 66dp safe reticle, plus a dedicated Android 13+ monochrome mask.
+            Sculpted strictly in two tones—warm alabaster on deep charcoal—with alert raised terrier ears, a flat brick skull, and a deep pronounced chin beard centered inside Android's 66dp safe reticle, plus an Android 13+ monochrome cutout mask.
           </p>
         </div>
         <div class="masks-grid" aria-label="Adaptive icon mask previews">

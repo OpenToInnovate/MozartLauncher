@@ -26,7 +26,7 @@ android {
     defaultConfig {
         applicationId = "dev.opentoinnovate.mozart"
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 34
         versionCode = mozartVersionCode
         versionName = mozartVersionName
     }
