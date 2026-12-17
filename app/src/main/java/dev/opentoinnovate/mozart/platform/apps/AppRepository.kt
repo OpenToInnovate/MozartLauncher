@@ -1,0 +1,141 @@
+package dev.opentoinnovate.mozart.platform.apps
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.pm.LauncherActivityInfo
+import android.content.pm.LauncherApps
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
+import android.os.UserHandle
+import android.os.UserManager
+import dev.opentoinnovate.mozart.core.state.AppEntry
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * Discovers launchable applications across user profiles via [LauncherApps],
+ * rasterizes icons asynchronously for the GPU texture atlas, and launches apps.
+ */
+class AppRepository(
+    context: Context,
+    private val onAppsUpdated: (List<AppEntry>) -> Unit,
+    private val onIconReady: (appId: String, bitmap: Bitmap) -> Unit
+) {
+    private val appContext = context.applicationContext
+    private val launcherApps = appContext.getSystemService(LauncherApps::class.java)
+    private val userManager = appContext.getSystemService(UserManager::class.java)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val ioExecutor: ExecutorService = Executors.newSingleThreadExecutor { r ->
+        Thread(r, "MozartAppLoader").apply { isDaemon = true }
+    }
+
+    private val componentMap = ConcurrentHashMap<String, Pair<ComponentName, UserHandle>>()
+    private val iconCache = ConcurrentHashMap<String, Bitmap>()
+    private val densityDpi = appContext.resources.displayMetrics.densityDpi
+
+    private var registered = false
+
+    private val callback = object : LauncherApps.Callback() {
+        override fun onPackageRemoved(packageName: String, user: UserHandle) = reload()
+        override fun onPackageAdded(packageName: String, user: UserHandle) = reload()
+        override fun onPackageChanged(packageName: String, user: UserHandle) = reload()
+        override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+        override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+    }
+
+    fun start() {
+        if (!registered) {
+            launcherApps?.registerCallback(callback, mainHandler)
+            registered = true
+        }
+        reload()
+    }
+
+    fun stop() {
+        if (registered) {
+            launcherApps?.unregisterCallback(callback)
+            registered = false
+        }
+    }
+
+    fun destroy() {
+        stop()
+        ioExecutor.shutdownNow()
+    }
+
+    fun reload() {
+        ioExecutor.execute {
+            val entries = ArrayList<AppEntry>()
+            val infoList = ArrayList<Pair<String, LauncherActivityInfo>>()
+            val profiles = userManager?.userProfiles ?: emptyList()
+
+            for (user in profiles) {
+                val activities = try {
+                    launcherApps?.getActivityList(null, user) ?: emptyList()
+                } catch (_: SecurityException) {
+                    emptyList()
+                }
+                for (info in activities) {
+                    val comp = info.componentName
+                    if (comp.packageName == appContext.packageName) continue
+                    val userHash = user.hashCode()
+                    val id = "${comp.flattenToShortString()}#$userHash"
+                    val label = info.label?.toString()?.trim().orEmpty().ifEmpty { comp.packageName }
+                    entries.add(
+                        AppEntry(
+                            id = id,
+                            label = label,
+                            packageName = comp.packageName,
+                            className = comp.className,
+                            userHash = userHash,
+                            sortKey = label.lowercase()
+                        )
+                    )
+                    componentMap[id] = comp to user
+                    infoList.add(id to info)
+                }
+            }
+
+            entries.sortWith(compareBy<AppEntry> { it.sortKey }.thenBy { it.packageName })
+            onAppsUpdated(entries)
+
+            // Rasterize and upload icons progressively
+            for ((id, info) in infoList) {
+                val existing = iconCache[id]
+                if (existing != null) {
+                    onIconReady(id, existing)
+                    continue
+                }
+                try {
+                    val drawable = info.getBadgedIcon(densityDpi)
+                    val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+                    val canvas = Canvas(bmp)
+                    drawable.setBounds(0, 0, ICON_PX, ICON_PX)
+                    drawable.draw(canvas)
+                    iconCache[id] = bmp
+                    onIconReady(id, bmp)
+                } catch (_: Throwable) {
+                    // Ignore malformed package icons gracefully
+                }
+            }
+        }
+    }
+
+    fun launch(appId: String, sourceBounds: Rect? = null): Boolean {
+        val target = componentMap[appId] ?: return false
+        return try {
+            launcherApps?.startMainActivity(target.first, target.second, sourceBounds, null)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    companion object {
+        private const val ICON_PX = 128
+    }
+}
