@@ -1,7 +1,9 @@
 package dev.opentoinnovate.mozart.core.layout
 
 import dev.opentoinnovate.mozart.core.state.AppEntry
+import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import dev.opentoinnovate.mozart.core.state.ClockSnapshot
+import dev.opentoinnovate.mozart.core.state.HomeViewMode
 import dev.opentoinnovate.mozart.core.state.MotionTelemetry
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.core.state.ThemePalette
@@ -83,30 +85,48 @@ class LayoutEngineTest {
         )
     }.sortedBy { it.sortKey }
 
+    private fun baseInput(
+        mode: HomeViewMode = HomeViewMode.FAVORITES,
+        apps: List<AppEntry> = sampleApps(20),
+        favorites: List<AppEntry> = apps.take(4),
+        notifications: List<NotificationItem> = emptyList(),
+        unlockProgress: Float = 1f,
+        showDiagnostics: Boolean = false
+    ) = LayoutEngine.SceneInput(
+        metrics = metrics,
+        palette = palette,
+        clock = clock,
+        homeMode = mode,
+        apps = apps,
+        favorites = favorites,
+        filteredApps = apps,
+        notifications = notifications,
+        notificationAccessGranted = true,
+        unlockProgress = unlockProgress,
+        scrollOffsetPx = 0f,
+        pressedAppId = null,
+        pressProgress = 0f,
+        waveSymbol = null,
+        waveFingerY = 0f,
+        waveProgress = 0f,
+        popupApp = null,
+        popupIsFavorite = false,
+        popupShortcuts = emptyList(),
+        popupProgress = 0f,
+        searchQuery = "",
+        mathResult = null,
+        isSearchFocused = false,
+        showDiagnostics = showDiagnostics,
+        telemetry = MotionTelemetry(isIdle = true, fps = 0, renderedFrames = 1, lastFrameMicros = 200),
+        nowMillis = 10_000L,
+        notifSwipeOffsetForKey = { 0f }
+    )
+
     @Test
-    fun homeListCullsOffscreenApps() {
+    fun allAppsListCullsOffscreenApps() {
         val apps = sampleApps(200)
         val sink = RecordingSink()
-        val input = LayoutEngine.SceneInput(
-            metrics = metrics,
-            palette = palette,
-            clock = clock,
-            apps = apps,
-            filteredApps = apps,
-            notifications = emptyList(),
-            notificationAccessGranted = true,
-            unlockProgress = 1f,
-            scrollOffsetPx = 0f,
-            pressedAppId = null,
-            pressProgress = 0f,
-            activeScrubLetter = null,
-            searchQuery = "",
-            isSearchFocused = false,
-            showDiagnostics = false,
-            telemetry = MotionTelemetry(isIdle = true, fps = 0, renderedFrames = 1, lastFrameMicros = 200),
-            nowMillis = 10_000L,
-            notifSwipeOffsetForKey = { 0f }
-        )
+        val input = baseInput(mode = HomeViewMode.ALL_APPS, apps = apps, favorites = apps.take(5))
 
         engine.emitScene(input, sink)
 
@@ -115,74 +135,72 @@ class LayoutEngineTest {
     }
 
     @Test
+    fun favoritesHomeRendersInlineNotificationsUnderPinnedApp() {
+        val apps = sampleApps(6)
+        val favs = listOf(apps[0], apps[1])
+        val notifs = listOf(
+            NotificationItem("k1", apps[0].packageName, apps[0].label, "Alice", "On my way!", 9_000L, true, false)
+        )
+        val sink = RecordingSink()
+        val input = baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = favs, notifications = notifs)
+
+        engine.emitScene(input, sink)
+
+        assertEquals(listOf(apps[0].id, apps[1].id), sink.icons)
+        assertTrue(sink.texts.any { it.contains("Alice") })
+        assertTrue(sink.texts.contains("On my way!"))
+
+        // Hit-test inline notification right under favorite #0
+        val inlineY = metrics.topInset + metrics.dp(108f + LayoutEngine.ROW_HEIGHT_DP + 15f)
+        val hit = engine.hitTest(input, 400f, inlineY)
+        assertTrue(hit is LayoutEngine.HitTarget.InlineNotification)
+    }
+
+    @Test
+    fun gaussianAlphabetWaveCurvesAroundFingerAndResetsWhenIdle() {
+        assertEquals(0f, LayoutEngine.waveOffsetPx(500f, 500f, 0f, 3f), 1e-4f)
+        val peak = LayoutEngine.waveOffsetPx(500f, 500f, 1f, 3f)
+        val neighbor = LayoutEngine.waveOffsetPx(620f, 500f, 1f, 3f)
+        assertTrue("Peak bend should push left", peak < -100f)
+        assertTrue("Neighbor should bend less than peak", neighbor > peak && neighbor < 0f)
+    }
+
+    @Test
     fun diagnosticsPillRendersOnlyWhenEnabled() {
         val sink = RecordingSink()
-        val input = LayoutEngine.SceneInput(
-            metrics = metrics,
-            palette = palette,
-            clock = clock,
-            apps = emptyList(),
-            filteredApps = emptyList(),
-            notifications = emptyList(),
-            notificationAccessGranted = true,
-            unlockProgress = 0f,
-            scrollOffsetPx = 0f,
-            pressedAppId = null,
-            pressProgress = 0f,
-            activeScrubLetter = null,
-            searchQuery = "",
-            isSearchFocused = false,
-            showDiagnostics = true,
-            telemetry = MotionTelemetry(isIdle = true, fps = 0, renderedFrames = 1, lastFrameMicros = 100),
-            nowMillis = 10_000L,
-            notifSwipeOffsetForKey = { 0f }
-        )
-
+        val input = baseInput(mode = HomeViewMode.FAVORITES, apps = emptyList(), favorites = emptyList(), unlockProgress = 0f, showDiagnostics = true)
         engine.emitScene(input, sink)
         assertTrue(sink.texts.contains("0 FPS · IDLE"))
         assertTrue(sink.texts.contains("12:34"))
     }
 
     @Test
-    fun hitTestsHomeAndLockTargetsAccurately() {
+    fun hitTestsLockScreenFavoritesWaveSearchAndPopup() {
         val apps = sampleApps(20)
         val notifs = listOf(
             NotificationItem("k1", "com.msg", "Messages", "Hi", "Ready?", 9_000L, true, false)
         )
-        val lockedInput = LayoutEngine.SceneInput(
-            metrics = metrics,
-            palette = palette,
-            clock = clock,
-            apps = apps,
-            filteredApps = apps,
-            notifications = notifs,
-            notificationAccessGranted = true,
-            unlockProgress = 0f,
-            scrollOffsetPx = 0f,
-            pressedAppId = null,
-            pressProgress = 0f,
-            activeScrubLetter = null,
-            searchQuery = "",
-            isSearchFocused = false,
-            showDiagnostics = false,
-            telemetry = MotionTelemetry(true, 0, 1, 0),
-            nowMillis = 10_000L,
-            notifSwipeOffsetForKey = { 0f }
+        val lockedInput = baseInput(apps = apps, favorites = apps.take(4), notifications = notifs, unlockProgress = 0f)
+        assertEquals(
+            LayoutEngine.HitTarget.LockClock,
+            engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(95f))
         )
+        assertTrue(engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(230f)) is LayoutEngine.HitTarget.NotificationCard)
 
-        val clockHit = engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(95f))
-        assertEquals(LayoutEngine.HitTarget.LockClock, clockHit)
+        val favInput = lockedInput.copy(unlockProgress = 1f, homeMode = HomeViewMode.FAVORITES)
+        assertTrue(engine.hitTest(favInput, 300f, metrics.topInset + metrics.dp(120f)) is LayoutEngine.HitTarget.AppRow)
+        assertEquals(
+            LayoutEngine.HitTarget.SearchFab,
+            engine.hitTest(favInput, metrics.width - metrics.dp(50f), metrics.height - metrics.bottomInset - metrics.dp(36f))
+        )
+        assertTrue(engine.hitTest(favInput, metrics.width - 10f, 1000f) is LayoutEngine.HitTarget.WaveItem)
 
-        val notifHit = engine.hitTest(lockedInput, 540f, metrics.topInset + metrics.dp(230f))
-        assertTrue(notifHit is LayoutEngine.HitTarget.NotificationCard)
-
-        val homeInput = lockedInput.copy(unlockProgress = 1f)
-        val appHit = engine.hitTest(homeInput, 300f, metrics.topInset + metrics.dp(90f))
-        assertTrue(appHit is LayoutEngine.HitTarget.AppRow)
-        assertEquals(0, (appHit as LayoutEngine.HitTarget.AppRow).index)
-
-        val searchHit = engine.hitTest(homeInput, 300f, metrics.height - metrics.bottomInset - metrics.dp(35f))
-        assertEquals(LayoutEngine.HitTarget.SearchPill, searchHit)
+        val popupInput = favInput.copy(
+            popupApp = apps[0],
+            popupShortcuts = listOf(AppShortcutItem("s1", apps[0].packageName, "Compose", 0)),
+            popupProgress = 1f
+        )
+        assertEquals(LayoutEngine.HitTarget.PopupScrim, engine.hitTest(popupInput, 10f, 10f))
     }
 
     @Test

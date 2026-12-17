@@ -13,6 +13,8 @@ import dev.opentoinnovate.mozart.core.layout.LayoutEngine
 import dev.opentoinnovate.mozart.core.render.EglSurfaceRenderer
 import dev.opentoinnovate.mozart.core.render.MozartGpuScene
 import dev.opentoinnovate.mozart.core.state.AppEntry
+import dev.opentoinnovate.mozart.core.state.AppShortcutItem
+import dev.opentoinnovate.mozart.core.state.HomeViewMode
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import kotlin.math.abs
 
@@ -26,7 +28,12 @@ class MozartSurfaceView(
 
     interface Callbacks {
         fun onLaunchApp(app: AppEntry)
+        fun onLaunchShortcut(shortcut: AppShortcutItem)
+        fun onOpenAppPopup(app: AppEntry)
+        fun onOpenAppInfo(app: AppEntry)
+        fun onUninstallApp(app: AppEntry)
         fun onFocusSearch()
+        fun onExitSearch()
         fun onClearSearch()
         fun onRequestNotificationAccess()
         fun onOpenNotification(item: NotificationItem)
@@ -38,7 +45,7 @@ class MozartSurfaceView(
         UNLOCK_DRAG,
         LIST_SCROLL,
         NOTIF_SWIPE,
-        SCRUB
+        WAVE
     }
 
     private val layout = LayoutEngine()
@@ -50,19 +57,26 @@ class MozartSurfaceView(
     private var downTarget: LayoutEngine.HitTarget = LayoutEngine.HitTarget.None
     private var downX = 0f
     private var downY = 0f
-    private var lastX = 0f
     private var lastY = 0f
     private var hasMoved = false
     private var longPressTriggered = false
+    private var lastWaveSymbol: Char? = null
 
     private val longPressRunnable = Runnable {
-        if (!hasMoved && downTarget is LayoutEngine.HitTarget.LockClock) {
-            longPressTriggered = true
-            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-            renderer.postToRenderThread {
-                scene.toggleDiagnostics()
+        if (hasMoved) return@Runnable
+        when (val t = downTarget) {
+            is LayoutEngine.HitTarget.LockClock -> {
+                longPressTriggered = true
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                renderer.postToRenderThread { scene.toggleDiagnostics() }
+                renderer.requestFrame()
             }
-            renderer.requestFrame()
+            is LayoutEngine.HitTarget.AppRow -> {
+                longPressTriggered = true
+                performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                callbacks.onOpenAppPopup(t.app)
+            }
+            else -> Unit
         }
     }
 
@@ -97,7 +111,6 @@ class MozartSurfaceView(
                 velocityTracker = VelocityTracker.obtain().apply { addMovement(event) }
                 downX = x
                 downY = y
-                lastX = x
                 lastY = y
                 hasMoved = false
                 longPressTriggered = false
@@ -108,11 +121,14 @@ class MozartSurfaceView(
                     is LayoutEngine.HitTarget.AppRow -> {
                         renderer.postToRenderThread { scene.setPressedApp(t.app.id) }
                         renderer.requestFrame()
+                        postDelayed(longPressRunnable, longPressTimeout)
                     }
-                    is LayoutEngine.HitTarget.ScrubberLetter -> {
-                        gestureMode = GestureMode.SCRUB
+                    is LayoutEngine.HitTarget.WaveItem -> {
+                        gestureMode = GestureMode.WAVE
                         hasMoved = true
-                        renderer.postToRenderThread { scene.scrubTo(t.letter, t.targetScrollPx) }
+                        lastWaveSymbol = t.symbol
+                        performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        renderer.postToRenderThread { scene.updateWave(t.symbol, y, t.targetScrollPx) }
                         renderer.requestFrame()
                     }
                     is LayoutEngine.HitTarget.LockClock -> {
@@ -128,14 +144,17 @@ class MozartSurfaceView(
                 val dx = x - downX
                 val dy = y - downY
                 val stepY = y - lastY
-                lastX = x
                 lastY = y
 
-                if (gestureMode == GestureMode.SCRUB) {
-                    val scrubHit = layout.hitTest(snapshot, width - 8f, y)
-                    if (scrubHit is LayoutEngine.HitTarget.ScrubberLetter) {
+                if (gestureMode == GestureMode.WAVE) {
+                    val waveHit = layout.hitTest(snapshot, width - 8f, y)
+                    if (waveHit is LayoutEngine.HitTarget.WaveItem) {
+                        if (waveHit.symbol != lastWaveSymbol) {
+                            lastWaveSymbol = waveHit.symbol
+                            performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                        }
                         renderer.postToRenderThread {
-                            scene.scrubTo(scrubHit.letter, scrubHit.targetScrollPx)
+                            scene.updateWave(waveHit.symbol, y, waveHit.targetScrollPx)
                         }
                         renderer.requestFrame()
                     }
@@ -156,9 +175,24 @@ class MozartSurfaceView(
                             gestureMode = GestureMode.UNLOCK_DRAG
                             renderer.postToRenderThread { scene.beginUnlockDrag() }
                         }
+                    } else if (snapshot.popupApp != null && snapshot.popupProgress > 0.5f) {
+                        // Ignore drags while modal popup is open
+                        return true
                     } else {
-                        gestureMode = GestureMode.LIST_SCROLL
-                        renderer.postToRenderThread { scene.beginScrollDrag() }
+                        val t = downTarget
+                        if (t is LayoutEngine.HitTarget.InlineNotification && abs(dx) > abs(dy) * 1.15f) {
+                            gestureMode = GestureMode.NOTIF_SWIPE
+                            renderer.postToRenderThread { scene.beginNotifDrag(t.item.key) }
+                        } else if (t is LayoutEngine.HitTarget.AppRow && dx > abs(dy) * 1.35f) {
+                            // Niagara signature swipe-right on an app opens its Pop-Up menu
+                            longPressTriggered = true
+                            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            callbacks.onOpenAppPopup(t.app)
+                            gestureMode = GestureMode.NONE
+                        } else {
+                            gestureMode = GestureMode.LIST_SCROLL
+                            renderer.postToRenderThread { scene.beginScrollDrag() }
+                        }
                     }
                 }
 
@@ -174,9 +208,13 @@ class MozartSurfaceView(
                         renderer.requestFrame()
                     }
                     GestureMode.NOTIF_SWIPE -> {
-                        val t = downTarget as? LayoutEngine.HitTarget.NotificationCard
-                        if (t != null) {
-                            renderer.postToRenderThread { scene.dragNotif(t.item.key, dx) }
+                        val key = when (val t = downTarget) {
+                            is LayoutEngine.HitTarget.NotificationCard -> t.item.key
+                            is LayoutEngine.HitTarget.InlineNotification -> t.item.key
+                            else -> null
+                        }
+                        if (key != null) {
+                            renderer.postToRenderThread { scene.dragNotif(key, dx) }
                             renderer.requestFrame()
                         }
                     }
@@ -197,8 +235,9 @@ class MozartSurfaceView(
 
                 val isCancel = event.actionMasked == MotionEvent.ACTION_CANCEL
                 when (gestureMode) {
-                    GestureMode.SCRUB -> {
-                        renderer.postToRenderThread { scene.scrubTo(null, 0f) }
+                    GestureMode.WAVE -> {
+                        lastWaveSymbol = null
+                        renderer.postToRenderThread { scene.updateWave(null, y, 0f) }
                         renderer.requestFrame()
                     }
                     GestureMode.UNLOCK_DRAG -> {
@@ -217,10 +256,14 @@ class MozartSurfaceView(
                         renderer.requestFrame()
                     }
                     GestureMode.NOTIF_SWIPE -> {
-                        val t = downTarget as? LayoutEngine.HitTarget.NotificationCard
-                        if (t != null) {
+                        val (key, clearable) = when (val t = downTarget) {
+                            is LayoutEngine.HitTarget.NotificationCard -> t.item.key to t.item.isClearable
+                            is LayoutEngine.HitTarget.InlineNotification -> t.item.key to t.item.isClearable
+                            else -> null to false
+                        }
+                        if (key != null) {
                             renderer.postToRenderThread {
-                                scene.releaseNotif(t.item.key, if (isCancel) 0f else vx, t.item.isClearable)
+                                scene.releaseNotif(key, if (isCancel) 0f else vx, clearable)
                             }
                             renderer.requestFrame()
                         }
@@ -229,7 +272,7 @@ class MozartSurfaceView(
                         renderer.postToRenderThread { scene.setPressedApp(null) }
                         renderer.requestFrame()
                         if (!isCancel && !hasMoved && !longPressTriggered) {
-                            handleTap(downTarget)
+                            handleTap(snapshot, downTarget)
                         }
                     }
                 }
@@ -242,21 +285,64 @@ class MozartSurfaceView(
         return super.onTouchEvent(event)
     }
 
-    private fun handleTap(target: LayoutEngine.HitTarget) {
+    private fun handleTap(snapshot: LayoutEngine.SceneInput, target: LayoutEngine.HitTarget) {
         when (target) {
             is LayoutEngine.HitTarget.AppRow -> callbacks.onLaunchApp(target.app)
+            is LayoutEngine.HitTarget.InlineNotification -> callbacks.onOpenNotification(target.item)
+            LayoutEngine.HitTarget.SearchFab -> callbacks.onFocusSearch()
             LayoutEngine.HitTarget.SearchPill -> callbacks.onFocusSearch()
             LayoutEngine.HitTarget.ClearSearchButton -> callbacks.onClearSearch()
-            LayoutEngine.HitTarget.LockButton,
-            LayoutEngine.HitTarget.HeaderAlertsPill -> {
+            LayoutEngine.HitTarget.FavoritesBackPill -> {
+                if (snapshot.homeMode == HomeViewMode.SEARCH) {
+                    callbacks.onExitSearch()
+                } else {
+                    renderer.postToRenderThread { scene.setHomeMode(HomeViewMode.FAVORITES) }
+                    renderer.requestFrame()
+                }
+            }
+            LayoutEngine.HitTarget.LockButton -> {
                 renderer.postToRenderThread { scene.animateUnlock(false) }
                 renderer.requestFrame()
             }
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
             is LayoutEngine.HitTarget.NotificationCard -> callbacks.onOpenNotification(target.item)
+
+            // App Pop-Up Actions
+            LayoutEngine.HitTarget.PopupScrim -> {
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+            }
+            is LayoutEngine.HitTarget.PopupToggleFavorite -> {
+                renderer.postToRenderThread {
+                    scene.toggleFavorite(target.app)
+                    scene.closePopup()
+                }
+                renderer.requestFrame()
+            }
+            is LayoutEngine.HitTarget.PopupShortcut -> {
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+                callbacks.onLaunchShortcut(target.shortcut)
+            }
+            is LayoutEngine.HitTarget.PopupNotification -> {
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+                callbacks.onOpenNotification(target.item)
+            }
+            is LayoutEngine.HitTarget.PopupAppInfo -> {
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+                callbacks.onOpenAppInfo(target.app)
+            }
+            is LayoutEngine.HitTarget.PopupUninstall -> {
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+                callbacks.onUninstallApp(target.app)
+            }
+
+            is LayoutEngine.HitTarget.WaveItem,
             LayoutEngine.HitTarget.LockClock,
             LayoutEngine.HitTarget.UnlockArea,
-            is LayoutEngine.HitTarget.ScrubberLetter,
             LayoutEngine.HitTarget.None -> Unit
         }
     }

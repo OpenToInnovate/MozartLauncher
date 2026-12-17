@@ -2,23 +2,28 @@ package dev.opentoinnovate.mozart.platform.apps
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.Settings
 import dev.opentoinnovate.mozart.core.state.AppEntry
+import dev.opentoinnovate.mozart.core.state.AppShortcutItem
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /**
  * Discovers launchable applications across user profiles via [LauncherApps],
- * rasterizes icons asynchronously for the GPU texture atlas, and launches apps.
+ * rasterizes icons asynchronously for the GPU texture atlas, loads app shortcuts,
+ * and launches apps/shortcuts.
  */
 class AppRepository(
     context: Context,
@@ -34,6 +39,7 @@ class AppRepository(
     }
 
     private val componentMap = ConcurrentHashMap<String, Pair<ComponentName, UserHandle>>()
+    private val userByHash = ConcurrentHashMap<Int, UserHandle>()
     private val iconCache = ConcurrentHashMap<String, Bitmap>()
     private val densityDpi = appContext.resources.displayMetrics.densityDpi
 
@@ -49,7 +55,7 @@ class AppRepository(
 
     fun start() {
         if (!registered) {
-            launcherApps?.registerCallback(callback, mainHandler)
+            runCatching { launcherApps?.registerCallback(callback, mainHandler) }
             registered = true
         }
         reload()
@@ -57,7 +63,7 @@ class AppRepository(
 
     fun stop() {
         if (registered) {
-            launcherApps?.unregisterCallback(callback)
+            runCatching { launcherApps?.unregisterCallback(callback) }
             registered = false
         }
     }
@@ -68,12 +74,14 @@ class AppRepository(
     }
 
     fun reload() {
+        if (ioExecutor.isShutdown) return
         ioExecutor.execute {
             val entries = ArrayList<AppEntry>()
             val infoList = ArrayList<Pair<String, LauncherActivityInfo>>()
             val profiles = userManager?.userProfiles ?: emptyList()
 
             for (user in profiles) {
+                userByHash[user.hashCode()] = user
                 val activities = try {
                     launcherApps?.getActivityList(null, user) ?: emptyList()
                 } catch (_: SecurityException) {
@@ -103,10 +111,9 @@ class AppRepository(
             entries.sortWith(compareBy<AppEntry> { it.sortKey }.thenBy { it.packageName })
             onAppsUpdated(entries)
 
-            // Rasterize and upload icons progressively
             for ((id, info) in infoList) {
                 val existing = iconCache[id]
-                if (existing != null) {
+                if (existing != null && !existing.isRecycled) {
                     onIconReady(id, existing)
                     continue
                 }
@@ -135,7 +142,72 @@ class AppRepository(
         }
     }
 
+    fun loadShortcutsAsync(app: AppEntry, onLoaded: (List<AppShortcutItem>) -> Unit) {
+        if (ioExecutor.isShutdown) return
+        ioExecutor.execute {
+            val user = userByHash[app.userHash]
+            if (user == null || launcherApps == null) {
+                onLoaded(emptyList())
+                return@execute
+            }
+            val list = try {
+                if (!launcherApps.hasShortcutHostPermission()) {
+                    emptyList()
+                } else {
+                    val query = LauncherApps.ShortcutQuery()
+                        .setPackage(app.packageName)
+                        .setQueryFlags(
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED
+                        )
+                    launcherApps.getShortcuts(query, user)
+                        ?.take(MAX_SHORTCUTS)
+                        ?.mapNotNull { info ->
+                            val label = (info.shortLabel ?: info.longLabel)?.toString()?.trim().orEmpty()
+                            if (label.isEmpty()) null
+                            else AppShortcutItem(info.id, app.packageName, label, app.userHash)
+                        } ?: emptyList()
+                }
+            } catch (_: Throwable) {
+                emptyList()
+            }
+            onLoaded(list)
+        }
+    }
+
+    fun launchShortcut(shortcut: AppShortcutItem): Boolean {
+        val user = userByHash[shortcut.userHash] ?: return false
+        return try {
+            launcherApps?.startShortcut(shortcut.packageName, shortcut.id, null, null, user)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun openAppInfo(packageName: String) {
+        runCatching {
+            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appContext.startActivity(intent)
+        }
+    }
+
+    fun requestUninstall(packageName: String) {
+        runCatching {
+            val intent = Intent(Intent.ACTION_DELETE).apply {
+                data = Uri.fromParts("package", packageName, null)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            appContext.startActivity(intent)
+        }
+    }
+
     companion object {
         private const val ICON_PX = 128
+        private const val MAX_SHORTCUTS = 3
     }
 }

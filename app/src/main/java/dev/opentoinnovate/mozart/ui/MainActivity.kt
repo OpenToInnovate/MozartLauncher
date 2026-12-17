@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.util.Log
 import android.view.Display
 import android.view.Gravity
 import android.view.View
@@ -21,13 +22,18 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
+import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import dev.opentoinnovate.mozart.core.render.EglSurfaceRenderer
 import dev.opentoinnovate.mozart.core.render.MozartGpuScene
 import dev.opentoinnovate.mozart.core.state.AppEntry
+import dev.opentoinnovate.mozart.core.state.AppShortcutItem
+import dev.opentoinnovate.mozart.core.state.FavoritesStore
+import dev.opentoinnovate.mozart.core.state.HomeViewMode
 import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.platform.apps.AppRepository
+import dev.opentoinnovate.mozart.platform.apps.FavoritesPreferences
 import dev.opentoinnovate.mozart.platform.lock.LockScreenController
 import dev.opentoinnovate.mozart.platform.notifications.MozartNotificationListener
 import dev.opentoinnovate.mozart.platform.notifications.NotificationStore
@@ -35,12 +41,14 @@ import dev.opentoinnovate.mozart.platform.theme.DynamicThemeProvider
 
 class MainActivity : Activity() {
 
-    private lateinit var scene: MozartGpuScene
-    private lateinit var renderer: EglSurfaceRenderer
-    private lateinit var surfaceView: MozartSurfaceView
-    private lateinit var searchBridge: EditText
-    private lateinit var appRepository: AppRepository
-    private lateinit var lockController: LockScreenController
+    private var scene: MozartGpuScene? = null
+    private var renderer: EglSurfaceRenderer? = null
+    private var surfaceView: MozartSurfaceView? = null
+    private var searchBridge: EditText? = null
+    private var errorOverlay: TextView? = null
+    private var appRepository: AppRepository? = null
+    private var lockController: LockScreenController? = null
+    private var favoritesPrefs: FavoritesPreferences? = null
 
     private var backInvokedCallback: Any? = null
     private var lastFilteredTopApp: AppEntry? = null
@@ -48,69 +56,113 @@ class MainActivity : Activity() {
 
     private val notificationListener: (List<NotificationItem>) -> Unit = { items ->
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
-        renderer.postToRenderThread {
-            scene.updateNotifications(items, accessGranted)
+        renderer?.postToRenderThread {
+            scene?.updateNotifications(items, accessGranted)
         }
-        renderer.requestFrame()
+        renderer?.requestFrame()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        configureEdgeToEdgeAndRefreshRate()
-        DynamicThemeProvider.applyWindowEffects(window, windowManager)
+        val favStore = FavoritesStore()
+        val favPrefs = FavoritesPreferences(this).also {
+            it.loadInto(favStore)
+            favoritesPrefs = it
+        }
+
         NotificationStore.shared.setSelfPackage(packageName)
 
         val keyguardManager = getSystemService(KeyguardManager::class.java)
         val startLocked = keyguardManager?.isKeyguardLocked == true
 
-        scene = MozartGpuScene(
+        val createdScene = MozartGpuScene(
             initialUnlockProgress = if (startLocked) 0f else 1f,
+            favoritesStore = favStore,
+            onFavoritesChanged = { store ->
+                favPrefs.save(store)
+            },
             onNotificationDismissReady = { key ->
                 NotificationStore.shared.dismiss(key)
             }
-        )
-        renderer = EglSurfaceRenderer(scene)
-        renderer.setTargetRefreshRate(detectMaxRefreshRate())
+        ).also { scene = it }
 
-        lockController = LockScreenController(
+        val createdRenderer = EglSurfaceRenderer(
+            sceneCallbacks = createdScene,
+            onRenderError = { error -> showRenderErrorFallback(error) }
+        ).also {
+            renderer = it
+            it.setTargetRefreshRate(detectMaxRefreshRate())
+        }
+
+        val createdLockController = LockScreenController(
             context = this,
             onClockUpdated = { snapshot ->
                 if (snapshot.minuteKey != lastMinuteKey) {
                     lastMinuteKey = snapshot.minuteKey
-                    renderer.postToRenderThread { scene.updateClock(snapshot) }
-                    renderer.requestFrame()
+                    createdRenderer.postToRenderThread { createdScene.updateClock(snapshot) }
+                    createdRenderer.requestFrame()
                 }
             },
             onScreenLocked = {
                 hideSearchIme()
-                renderer.postToRenderThread { scene.setLockedImmediate(true) }
-                renderer.requestFrame()
+                createdRenderer.postToRenderThread { createdScene.setLockedImmediate(true) }
+                createdRenderer.requestFrame()
             },
             onKeyguardDismissed = {
-                renderer.postToRenderThread { scene.animateUnlock(true) }
-                renderer.requestFrame()
+                createdRenderer.postToRenderThread { createdScene.animateUnlock(true) }
+                createdRenderer.requestFrame()
             }
-        )
+        ).also { lockController = it }
 
-        surfaceView = MozartSurfaceView(
+        val createdSurfaceView = MozartSurfaceView(
             context = this,
-            scene = scene,
-            renderer = renderer,
+            scene = createdScene,
+            renderer = createdRenderer,
             callbacks = object : MozartSurfaceView.Callbacks {
                 override fun onLaunchApp(app: AppEntry) {
                     hideSearchIme()
-                    appRepository.launch(app.id)
+                    appRepository?.launch(app.id)
+                }
+
+                override fun onLaunchShortcut(shortcut: AppShortcutItem) {
+                    hideSearchIme()
+                    appRepository?.launchShortcut(shortcut)
+                }
+
+                override fun onOpenAppPopup(app: AppEntry) {
+                    createdRenderer.postToRenderThread { createdScene.openPopup(app) }
+                    createdRenderer.requestFrame()
+                    appRepository?.loadShortcutsAsync(app) { shortcuts ->
+                        createdRenderer.postToRenderThread {
+                            createdScene.updatePopupShortcuts(app.id, shortcuts)
+                        }
+                        createdRenderer.requestFrame()
+                    }
+                }
+
+                override fun onOpenAppInfo(app: AppEntry) {
+                    appRepository?.openAppInfo(app.packageName)
+                }
+
+                override fun onUninstallApp(app: AppEntry) {
+                    appRepository?.requestUninstall(app.packageName)
                 }
 
                 override fun onFocusSearch() {
+                    createdRenderer.postToRenderThread { createdScene.setHomeMode(HomeViewMode.SEARCH) }
+                    createdRenderer.requestFrame()
                     focusSearchIme()
                 }
 
+                override fun onExitSearch() {
+                    exitSearchMode()
+                }
+
                 override fun onClearSearch() {
-                    searchBridge.setText("")
-                    renderer.postToRenderThread { scene.updateSearch("", true) }
-                    renderer.requestFrame()
+                    searchBridge?.setText("")
+                    createdRenderer.postToRenderThread { createdScene.updateSearch("", true) }
+                    createdRenderer.requestFrame()
                 }
 
                 override fun onRequestNotificationAccess() {
@@ -119,7 +171,7 @@ class MainActivity : Activity() {
 
                 override fun onOpenNotification(item: NotificationItem) {
                     val pi = NotificationStore.shared.getContentIntent(item.key) ?: return
-                    lockController.requestUnlock(this@MainActivity) {
+                    createdLockController.requestUnlock(this@MainActivity) {
                         try {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                                 val opts = ActivityOptions.makeBasic()
@@ -137,13 +189,12 @@ class MainActivity : Activity() {
                 }
 
                 override fun onUnlockRequested() {
-                    lockController.requestUnlock(this@MainActivity)
+                    createdLockController.requestUnlock(this@MainActivity)
                 }
             }
-        )
+        ).also { surfaceView = it }
 
-        // Zero-draw 1x1 EditText IME bridge for native keyboard search without Android Views UI
-        searchBridge = EditText(this).apply {
+        val createdSearchBridge = EditText(this).apply {
             alpha = 0f
             setBackgroundColor(Color.TRANSPARENT)
             setTextColor(Color.TRANSPARENT)
@@ -156,19 +207,21 @@ class MainActivity : Activity() {
                 override fun afterTextChanged(s: Editable?) {
                     val q = s?.toString().orEmpty()
                     val focused = hasFocus()
-                    renderer.postToRenderThread {
-                        scene.updateSearch(q, focused)
-                        lastFilteredTopApp = scene.latestHitTestInput?.filteredApps?.firstOrNull()
+                    createdRenderer.postToRenderThread {
+                        if (q.isNotEmpty() || focused) {
+                            createdScene.updateSearch(q, focused)
+                        }
+                        lastFilteredTopApp = createdScene.latestHitTestInput?.filteredApps?.firstOrNull()
                     }
-                    renderer.requestFrame()
+                    createdRenderer.requestFrame()
                 }
             })
             setOnEditorActionListener { _, actionId, _ ->
                 if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_DONE) {
-                    val topApp = scene.latestHitTestInput?.filteredApps?.firstOrNull() ?: lastFilteredTopApp
+                    val topApp = createdScene.latestHitTestInput?.filteredApps?.firstOrNull() ?: lastFilteredTopApp
                     if (topApp != null) {
                         hideSearchIme()
-                        appRepository.launch(topApp.id)
+                        appRepository?.launch(topApp.id)
                     }
                     true
                 } else {
@@ -176,92 +229,115 @@ class MainActivity : Activity() {
                 }
             }
             setOnFocusChangeListener { _, focused ->
-                renderer.postToRenderThread {
-                    scene.updateSearch(text?.toString().orEmpty(), focused)
+                val curText = text?.toString().orEmpty()
+                createdRenderer.postToRenderThread {
+                    if (focused || curText.isNotEmpty()) {
+                        createdScene.updateSearch(curText, focused)
+                    }
                 }
-                renderer.requestFrame()
+                createdRenderer.requestFrame()
             }
-        }
+        }.also { searchBridge = it }
+
+        val createdErrorOverlay = TextView(this).apply {
+            visibility = View.GONE
+            setBackgroundColor(Color.argb(235, 10, 12, 18))
+            setTextColor(Color.rgb(245, 247, 250))
+            textSize = 13f
+            setPadding(48, 96, 48, 48)
+        }.also { errorOverlay = it }
 
         val root = FrameLayout(this).apply {
             addView(
-                surfaceView,
+                createdSurfaceView,
                 FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
             )
             addView(
-                searchBridge,
+                createdSearchBridge,
                 FrameLayout.LayoutParams(1, 1, Gravity.BOTTOM or Gravity.START)
+            )
+            addView(
+                createdErrorOverlay,
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+                )
             )
         }
         setContentView(root)
 
+        configureEdgeToEdgeAndRefreshRate()
         setupInsetsListener(root)
         registerPredictiveBack()
 
         val palette = DynamicThemeProvider.buildPalette(this)
-        val initialClock = lockController.currentClockSnapshot()
+        val initialClock = createdLockController.currentClockSnapshot()
         lastMinuteKey = initialClock.minuteKey
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
 
-        renderer.postToRenderThread {
-            scene.updatePalette(palette)
-            scene.updateClock(initialClock)
-            scene.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
-            scene.updateDisplayConfig(resources.displayMetrics.density, 0f, 0f, 0f)
+        createdRenderer.postToRenderThread {
+            createdScene.updatePalette(palette)
+            createdScene.updateClock(initialClock)
+            createdScene.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
+            createdScene.updateDisplayConfig(resources.displayMetrics.density, 0f, 0f, 0f)
         }
 
         NotificationStore.shared.addListener(notificationListener)
-        lockController.start()
+        createdLockController.start()
 
         appRepository = AppRepository(
             context = this,
             onAppsUpdated = { apps ->
-                renderer.postToRenderThread { scene.updateApps(apps) }
-                renderer.requestFrame()
+                createdRenderer.postToRenderThread { createdScene.updateApps(apps) }
+                createdRenderer.requestFrame()
             },
             onIconReady = { appId, bitmap ->
-                renderer.atlas.putIconBitmap(appId, bitmap)
-                renderer.requestFrame()
+                createdRenderer.atlas.putIconBitmap(appId, bitmap)
+                createdRenderer.requestFrame()
             }
-        )
-        appRepository.start()
+        ).also { it.start() }
     }
 
     override fun onResume() {
         super.onResume()
+        val r = renderer ?: return
+        val s = scene ?: return
+        val lc = lockController ?: return
+
         val palette = DynamicThemeProvider.buildPalette(this)
-        val clock = lockController.currentClockSnapshot()
+        val clock = lc.currentClockSnapshot()
         lastMinuteKey = clock.minuteKey
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
-        val isLocked = lockController.isKeyguardLocked()
+        val isLocked = lc.isKeyguardLocked()
 
-        renderer.setTargetRefreshRate(detectMaxRefreshRate())
-        renderer.postToRenderThread {
-            scene.updatePalette(palette)
-            scene.updateClock(clock)
-            scene.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
+        r.setTargetRefreshRate(detectMaxRefreshRate())
+        r.postToRenderThread {
+            s.updatePalette(palette)
+            s.updateClock(clock)
+            s.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
             if (isLocked) {
-                scene.setLockedImmediate(true)
+                s.setLockedImmediate(true)
             }
         }
-        renderer.requestFrame()
+        r.requestFrame()
     }
 
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent?.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_HOME)) {
             hideSearchIme()
-            if (searchBridge.text.isNotEmpty()) {
-                searchBridge.setText("")
+            searchBridge?.setText("")
+            val r = renderer ?: return
+            val s = scene ?: return
+            r.postToRenderThread {
+                s.closePopup()
+                s.setHomeMode(HomeViewMode.FAVORITES)
+                s.animateUnlock(true)
             }
-            renderer.postToRenderThread {
-                scene.updateSearch("", false)
-                scene.animateUnlock(true)
-            }
-            renderer.requestFrame()
+            r.requestFrame()
         }
     }
 
@@ -273,33 +349,53 @@ class MainActivity : Activity() {
     override fun onDestroy() {
         unregisterPredictiveBack()
         NotificationStore.shared.removeListener(notificationListener)
-        lockController.stop()
-        appRepository.destroy()
-        renderer.release()
+        lockController?.stop()
+        appRepository?.destroy()
+        renderer?.release()
         super.onDestroy()
     }
 
     private fun handleBackAction(): Boolean {
-        if (searchBridge.text.isNotEmpty() || searchBridge.hasFocus()) {
-            hideSearchIme()
-            searchBridge.setText("")
-            renderer.postToRenderThread { scene.updateSearch("", false) }
-            renderer.requestFrame()
+        val snapshot = scene?.latestHitTestInput
+        if (snapshot?.popupApp != null) {
+            renderer?.postToRenderThread { scene?.closePopup() }
+            renderer?.requestFrame()
+            return true
+        }
+        if (snapshot?.homeMode == HomeViewMode.SEARCH ||
+            searchBridge?.text?.isNotEmpty() == true ||
+            searchBridge?.hasFocus() == true
+        ) {
+            exitSearchMode()
+            return true
+        }
+        if (snapshot?.homeMode == HomeViewMode.ALL_APPS) {
+            renderer?.postToRenderThread { scene?.setHomeMode(HomeViewMode.FAVORITES) }
+            renderer?.requestFrame()
             return true
         }
         return false
     }
 
+    private fun exitSearchMode() {
+        hideSearchIme()
+        searchBridge?.setText("")
+        renderer?.postToRenderThread { scene?.setHomeMode(HomeViewMode.FAVORITES) }
+        renderer?.requestFrame()
+    }
+
     private fun focusSearchIme() {
-        searchBridge.requestFocus()
+        val sb = searchBridge ?: return
+        sb.requestFocus()
         val imm = getSystemService(InputMethodManager::class.java)
-        imm?.showSoftInput(searchBridge, InputMethodManager.SHOW_IMPLICIT)
+        imm?.showSoftInput(sb, InputMethodManager.SHOW_IMPLICIT)
     }
 
     private fun hideSearchIme() {
-        searchBridge.clearFocus()
+        val sb = searchBridge ?: return
+        sb.clearFocus()
         val imm = getSystemService(InputMethodManager::class.java)
-        imm?.hideSoftInputFromWindow(searchBridge.windowToken, 0)
+        imm?.hideSoftInputFromWindow(sb.windowToken, 0)
     }
 
     private fun setupInsetsListener(root: View) {
@@ -308,8 +404,8 @@ class MainActivity : Activity() {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 val sys = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
                 val ime = insets.getInsets(WindowInsets.Type.ime())
-                renderer.postToRenderThread {
-                    scene.updateDisplayConfig(
+                renderer?.postToRenderThread {
+                    scene?.updateDisplayConfig(
                         density = density,
                         topInset = sys.top.toFloat(),
                         bottomInset = sys.bottom.toFloat(),
@@ -321,82 +417,103 @@ class MainActivity : Activity() {
                 val top = insets.systemWindowInsetTop.toFloat()
                 @Suppress("DEPRECATION")
                 val bottom = insets.systemWindowInsetBottom.toFloat()
-                renderer.postToRenderThread {
-                    scene.updateDisplayConfig(density, top, bottom, 0f)
+                renderer?.postToRenderThread {
+                    scene?.updateDisplayConfig(density, top, bottom, 0f)
                 }
             }
-            renderer.requestFrame()
+            renderer?.requestFrame()
             insets
         }
         root.requestApplyInsets()
     }
 
     private fun configureEdgeToEdgeAndRefreshRate() {
-        setShowWhenLocked(true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            @Suppress("DEPRECATION")
-            window.setDecorFitsSystemWindows(false)
-            window.insetsController?.setSystemBarsAppearance(
-                0,
-                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
-                    WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            )
-        } else {
-            @Suppress("DEPRECATION")
-            window.decorView.systemUiVisibility = (
-                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
-                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
-                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+        runCatching {
+            setShowWhenLocked(true)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                @Suppress("DEPRECATION")
+                window.setDecorFitsSystemWindows(false)
+                window.insetsController?.setSystemBarsAppearance(
+                    0,
+                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                        WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
                 )
-        }
-
-        // Negotiate highest refresh rate mode matching current resolution (120Hz / 144Hz)
-        val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            display
-        } else {
-            @Suppress("DEPRECATION")
-            windowManager.defaultDisplay
-        } ?: return
-
-        val currentMode = display.mode
-        val bestMode = display.supportedModes
-            .filter {
-                it.physicalWidth == currentMode.physicalWidth &&
-                    it.physicalHeight == currentMode.physicalHeight
+            } else {
+                @Suppress("DEPRECATION")
+                window.decorView.systemUiVisibility = (
+                    View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                        View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                        View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    )
             }
-            .maxByOrNull { it.refreshRate }
 
-        if (bestMode != null && bestMode.modeId != currentMode.modeId) {
-            val lp = window.attributes
-            lp.preferredDisplayModeId = bestMode.modeId
-            window.attributes = lp
+            val display = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return@runCatching
+
+            val currentMode = display.mode
+            val bestMode = display.supportedModes
+                .filter {
+                    it.physicalWidth == currentMode.physicalWidth &&
+                        it.physicalHeight == currentMode.physicalHeight
+                }
+                .maxByOrNull { it.refreshRate }
+
+            if (bestMode != null && bestMode.modeId != currentMode.modeId) {
+                val lp = window.attributes
+                lp.preferredDisplayModeId = bestMode.modeId
+                window.attributes = lp
+            }
+        }.onFailure { t ->
+            Log.w(TAG, "Non-fatal window configuration issue", t)
         }
     }
 
-    private fun detectMaxRefreshRate(): Float {
+    private fun detectMaxRefreshRate(): Float = runCatching {
         val dm = getSystemService(DisplayManager::class.java)
-        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY) ?: return 60f
-        return display.supportedModes.maxOfOrNull { it.refreshRate } ?: display.refreshRate
-    }
+        val display = dm?.getDisplay(Display.DEFAULT_DISPLAY) ?: return@runCatching 60f
+        display.supportedModes.maxOfOrNull { it.refreshRate } ?: display.refreshRate
+    }.getOrDefault(60f)
 
     private fun registerPredictiveBack() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val cb = OnBackInvokedCallback {
-                handleBackAction()
+            runCatching {
+                val cb = OnBackInvokedCallback {
+                    handleBackAction()
+                }
+                onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    cb
+                )
+                backInvokedCallback = cb
             }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(
-                OnBackInvokedDispatcher.PRIORITY_DEFAULT,
-                cb
-            )
-            backInvokedCallback = cb
         }
     }
 
     private fun unregisterPredictiveBack() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            val cb = backInvokedCallback as? OnBackInvokedCallback ?: return
-            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
-            backInvokedCallback = null
+            runCatching {
+                val cb = backInvokedCallback as? OnBackInvokedCallback ?: return@runCatching
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(cb)
+                backInvokedCallback = null
+            }
         }
+    }
+
+    private fun showRenderErrorFallback(error: Throwable) {
+        runOnUiThread {
+            errorOverlay?.apply {
+                text = "Mozart Renderer Error:\n${error.javaClass.simpleName}: ${error.message}\n\n" +
+                    Log.getStackTraceString(error).take(1600)
+                visibility = View.VISIBLE
+            }
+        }
+    }
+
+    companion object {
+        private const val TAG = "MozartMain"
     }
 }

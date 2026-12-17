@@ -157,18 +157,10 @@ void main() {
     }
 
     vec4 sampleVal = texture(uTexture, vUv);
-    if (vCornerAndMode.y > 0.5) {
-        // R8 text alpha atlas
-        float alpha = sampleVal.r * vTint.a * clipMask;
-        if (alpha < 0.002) discard;
-        fragColor = vec4(vTint.rgb * alpha, alpha);
-    } else {
-        // Android ARGB_8888 bitmap pixels uploaded into RGBA8 are already premultiplied
-        float alpha = sampleVal.a * vTint.a * clipMask;
-        if (alpha < 0.002) discard;
-        vec3 rgb = sampleVal.rgb * vTint.rgb * vTint.a * clipMask;
-        fragColor = vec4(rgb, alpha);
-    }
+    float alpha = sampleVal.a * vTint.a * clipMask;
+    if (alpha < 0.002) discard;
+    vec3 rgb = sampleVal.rgb * vTint.rgb * vTint.a * clipMask;
+    fragColor = vec4(rgb, alpha);
 }
 """
 

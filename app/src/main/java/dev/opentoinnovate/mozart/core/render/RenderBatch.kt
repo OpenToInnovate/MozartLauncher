@@ -231,6 +231,8 @@ class RenderBatch(
     }
 
     fun flush(viewportWidth: Float, viewportHeight: Float, iconTextureId: Int, textTextureId: Int) {
+        if (sdfProgram == 0 || quadProgram == 0) return
+
         if (rectCount > 0) {
             rectBuffer.clear()
             rectBuffer.put(rectFloats, 0, rectCount * FLOATS_PER_INSTANCE)
@@ -240,6 +242,12 @@ class RenderBatch(
             GLES30.glUniform2f(sdfViewportLoc, viewportWidth, viewportHeight)
             GLES30.glBindVertexArray(sdfVao)
             GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, sdfInstanceVbo)
+            GLES30.glBufferData(
+                GLES30.GL_ARRAY_BUFFER,
+                maxRects * FLOATS_PER_INSTANCE * 4,
+                null,
+                GLES30.GL_STREAM_DRAW
+            )
             GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, rectCount * FLOATS_PER_INSTANCE * 4, rectBuffer)
             GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, rectCount)
         }
@@ -289,6 +297,12 @@ class RenderBatch(
         GLES30.glUniform1i(quadSamplerLoc, 0)
         GLES30.glBindVertexArray(quadVao)
         GLES30.glBindBuffer(GLES30.GL_ARRAY_BUFFER, quadInstanceVbo)
+        GLES30.glBufferData(
+            GLES30.GL_ARRAY_BUFFER,
+            maxQuads * FLOATS_PER_INSTANCE * 4,
+            null,
+            GLES30.GL_STREAM_DRAW
+        )
         GLES30.glBufferSubData(GLES30.GL_ARRAY_BUFFER, 0, count * FLOATS_PER_INSTANCE * 4, buffer)
         GLES30.glDrawArraysInstanced(GLES30.GL_TRIANGLE_STRIP, 0, 4, count)
     }

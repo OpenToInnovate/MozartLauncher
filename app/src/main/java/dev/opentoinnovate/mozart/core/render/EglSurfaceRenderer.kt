@@ -10,22 +10,28 @@ import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.util.Log
 import android.view.Choreographer
 import android.view.Surface
 import dev.opentoinnovate.mozart.core.motion.FrameScheduler
 import dev.opentoinnovate.mozart.core.motion.MotionRateListener
 import dev.opentoinnovate.mozart.core.motion.VSyncDriver
 import dev.opentoinnovate.mozart.core.state.MotionTelemetry
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * Dedicated GLES 3.0 + EGL14 renderer running on a display-priority thread.
  *
- * Implements strict demand-driven rendering:
- * - Posts Choreographer VSync callbacks only when requested or while animations are active.
- * - Drops immediately to 0 FPS (0 VSync wakeups, Surface.setFrameRate(0f)) when settled.
+ * Crash-hardened for Android 10-15:
+ * - Uses EGL_OPENGL_ES2_BIT in eglChooseConfig (widely supported across Mali/Adreno/PowerVR)
+ *   while requesting EGL_CONTEXT_CLIENT_VERSION = 3, with safe RGBA->RGB config fallback.
+ * - Synchronously tears down the EGLSurface in [onSurfaceDestroyed] before returning to BLAST.
+ * - Catches any EGL/GL failure and forwards it to [onRenderError] rather than killing the process.
  */
 class EglSurfaceRenderer(
-    private val sceneCallbacks: SceneCallbacks
+    private val sceneCallbacks: SceneCallbacks,
+    private val onRenderError: (Throwable) -> Unit = {}
 ) {
     interface SceneCallbacks {
         fun onGlCreated(atlas: GpuTextureAtlas, batch: RenderBatch)
@@ -42,6 +48,9 @@ class EglSurfaceRenderer(
     @Volatile
     var targetRefreshHz: Float = 60f
         private set
+
+    @Volatile
+    private var released = false
 
     private var eglDisplay: EGLDisplay = EGL14.EGL_NO_DISPLAY
     private var eglContext: EGLContext = EGL14.EGL_NO_CONTEXT
@@ -60,6 +69,7 @@ class EglSurfaceRenderer(
 
     private val vsyncDriver = object : VSyncDriver {
         override fun postFrame(callback: (Long) -> Unit) {
+            if (released) return
             val ch = choreographer ?: Choreographer.getInstance().also { choreographer = it }
             val fc = Choreographer.FrameCallback { frameTimeNanos ->
                 activeFrameCallback = null
@@ -93,111 +103,179 @@ class EglSurfaceRenderer(
     }
 
     fun postToRenderThread(action: () -> Unit) {
-        renderHandler.post(action)
+        if (released) return
+        renderHandler.post {
+            if (!released) {
+                try {
+                    action()
+                } catch (t: Throwable) {
+                    handleRenderFailure("postToRenderThread", t)
+                }
+            }
+        }
     }
 
     fun requestFrame() {
+        if (released) return
         renderHandler.post {
-            if (eglSurface != EGL14.EGL_NO_SURFACE) {
+            if (!released && eglSurface != EGL14.EGL_NO_SURFACE) {
                 scheduler.requestFrame()
             }
         }
     }
 
     fun onSurfaceAvailable(surface: Surface, width: Int, height: Int) {
+        if (released) return
         renderHandler.post {
-            currentSurface = surface
-            viewportWidth = width
-            viewportHeight = height
-            initEglIfNeeded()
-            createWindowSurface(surface)
-            makeCurrent()
-            GLES30.glViewport(0, 0, width, height)
-            GLES30.glEnable(GLES30.GL_BLEND)
-            GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
-            sceneCallbacks.onViewportChanged(width, height)
-            scheduler.requestFrame()
+            if (released || !surface.isValid) return@post
+            try {
+                currentSurface = surface
+                viewportWidth = width.coerceAtLeast(1)
+                viewportHeight = height.coerceAtLeast(1)
+                initEglIfNeeded()
+                if (createWindowSurface(surface)) {
+                    makeCurrent()
+                    GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
+                    GLES30.glEnable(GLES30.GL_BLEND)
+                    GLES30.glBlendFunc(GLES30.GL_ONE, GLES30.GL_ONE_MINUS_SRC_ALPHA)
+                    sceneCallbacks.onViewportChanged(viewportWidth, viewportHeight)
+                    scheduler.requestFrame()
+                }
+            } catch (t: Throwable) {
+                handleRenderFailure("onSurfaceAvailable", t)
+            }
         }
     }
 
     fun onSurfaceSizeChanged(width: Int, height: Int) {
+        if (released) return
         renderHandler.post {
-            viewportWidth = width
-            viewportHeight = height
-            if (eglSurface != EGL14.EGL_NO_SURFACE) {
-                makeCurrent()
-                GLES30.glViewport(0, 0, width, height)
-                sceneCallbacks.onViewportChanged(width, height)
-                scheduler.requestFrame()
+            if (released) return@post
+            try {
+                viewportWidth = width.coerceAtLeast(1)
+                viewportHeight = height.coerceAtLeast(1)
+                if (eglSurface != EGL14.EGL_NO_SURFACE && currentSurface?.isValid == true) {
+                    makeCurrent()
+                    GLES30.glViewport(0, 0, viewportWidth, viewportHeight)
+                    sceneCallbacks.onViewportChanged(viewportWidth, viewportHeight)
+                    scheduler.requestFrame()
+                }
+            } catch (t: Throwable) {
+                handleRenderFailure("onSurfaceSizeChanged", t)
             }
         }
     }
 
+    /**
+     * Synchronously waits for the render thread to detach and destroy the EGL window surface
+     * before Android 13+ BLAST frees the underlying native buffer.
+     */
     fun onSurfaceDestroyed() {
-        renderHandler.post {
-            scheduler.cancelPending()
-            destroyWindowSurface()
-            currentSurface = null
+        if (released) return
+        val latch = CountDownLatch(1)
+        val posted = renderHandler.post {
+            try {
+                scheduler.cancelPending()
+                destroyWindowSurface()
+                currentSurface = null
+            } catch (t: Throwable) {
+                Log.w(TAG, "Error during surface teardown", t)
+            } finally {
+                latch.countDown()
+            }
+        }
+        if (posted) {
+            try {
+                latch.await(1500L, TimeUnit.MILLISECONDS)
+            } catch (_: InterruptedException) {
+                Thread.currentThread().interrupt()
+            }
         }
     }
 
     fun release() {
+        if (released) return
+        released = true
         renderHandler.post {
-            scheduler.cancelPending()
-            destroyWindowSurface()
-            if (eglContext != EGL14.EGL_NO_CONTEXT) {
-                makeCurrentNothing()
-                atlas.releaseAll()
-                EGL14.eglDestroyContext(eglDisplay, eglContext)
-                eglContext = EGL14.EGL_NO_CONTEXT
+            try {
+                scheduler.cancelPending()
+                destroyWindowSurface()
+                currentSurface = null
+                if (eglContext != EGL14.EGL_NO_CONTEXT) {
+                    makeCurrentNothing()
+                    atlas.releaseAll()
+                    EGL14.eglDestroyContext(eglDisplay, eglContext)
+                    eglContext = EGL14.EGL_NO_CONTEXT
+                }
+                if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
+                    EGL14.eglTerminate(eglDisplay)
+                    eglDisplay = EGL14.EGL_NO_DISPLAY
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Error releasing EGL", t)
+            } finally {
+                renderThread.quitSafely()
             }
-            if (eglDisplay != EGL14.EGL_NO_DISPLAY) {
-                EGL14.eglTerminate(eglDisplay)
-                eglDisplay = EGL14.EGL_NO_DISPLAY
-            }
-            renderThread.quitSafely()
         }
     }
 
     private fun drawOneFrame(dtSeconds: Float): Boolean {
-        if (eglSurface == EGL14.EGL_NO_SURFACE || viewportWidth <= 0 || viewportHeight <= 0) {
+        val surface = currentSurface
+        if (released || eglSurface == EGL14.EGL_NO_SURFACE || surface == null || !surface.isValid ||
+            viewportWidth <= 0 || viewportHeight <= 0
+        ) {
             return false
         }
-        makeCurrent()
-        atlas.flushPendingIcons()
-        batch.beginFrame()
+        return try {
+            if (!makeCurrent()) return false
+            atlas.flushPendingIcons()
+            batch.beginFrame()
 
-        val telemetry = scheduler.telemetry()
-        val needsAnother = sceneCallbacks.onDrawScene(dtSeconds, atlas, batch, telemetry)
+            val telemetry = scheduler.telemetry()
+            val needsAnother = sceneCallbacks.onDrawScene(dtSeconds, atlas, batch, telemetry)
 
-        // Premultiplied transparent clear so the Android live wallpaper shows cleanly underneath
-        GLES30.glClearColor(0f, 0f, 0f, 0f)
-        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
+            // Premultiplied transparent clear so the Android live wallpaper shows cleanly underneath
+            GLES30.glClearColor(0f, 0f, 0f, 0f)
+            GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT)
 
-        batch.flush(
-            viewportWidth = viewportWidth.toFloat(),
-            viewportHeight = viewportHeight.toFloat(),
-            iconTextureId = atlas.iconTextureId,
-            textTextureId = atlas.textTextureId
-        )
+            batch.flush(
+                viewportWidth = viewportWidth.toFloat(),
+                viewportHeight = viewportHeight.toFloat(),
+                iconTextureId = atlas.iconTextureId,
+                textTextureId = atlas.textTextureId
+            )
 
-        EGL14.eglSwapBuffers(eglDisplay, eglSurface)
-        return needsAnother
+            if (!EGL14.eglSwapBuffers(eglDisplay, eglSurface)) {
+                val err = EGL14.eglGetError()
+                if (err == EGL14.EGL_BAD_SURFACE || err == EGL14.EGL_CONTEXT_LOST) {
+                    Log.w(TAG, "eglSwapBuffers returned 0x${Integer.toHexString(err)}")
+                    return false
+                }
+            }
+            needsAnother
+        } catch (t: Throwable) {
+            handleRenderFailure("drawOneFrame", t)
+            false
+        }
     }
 
     private fun applySurfaceFrameRate(isMoving: Boolean) {
         val surface = currentSurface ?: return
         if (!surface.isValid) return
         val desiredHz = if (isMoving) targetRefreshHz else 0f
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            surface.setFrameRate(
-                desiredHz,
-                Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
-                Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
-            )
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            @Suppress("DEPRECATION")
-            surface.setFrameRate(desiredHz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                surface.setFrameRate(
+                    desiredHz,
+                    Surface.FRAME_RATE_COMPATIBILITY_DEFAULT,
+                    Surface.CHANGE_FRAME_RATE_ONLY_IF_SEAMLESS
+                )
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                @Suppress("DEPRECATION")
+                surface.setFrameRate(desiredHz, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "setFrameRate skipped", t)
         }
     }
 
@@ -205,22 +283,19 @@ class EglSurfaceRenderer(
         if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglContext != EGL14.EGL_NO_CONTEXT) return
 
         eglDisplay = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY)
+        if (eglDisplay == EGL14.EGL_NO_DISPLAY) {
+            throw IllegalStateException("eglGetDisplay failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
+        }
         val version = IntArray(2)
-        EGL14.eglInitialize(eglDisplay, version, 0, version, 1)
+        if (!EGL14.eglInitialize(eglDisplay, version, 0, version, 1)) {
+            throw IllegalStateException("eglInitialize failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
+        }
 
-        val configAttribs = intArrayOf(
-            EGL14.EGL_RENDERABLE_TYPE, 0x0040, // EGL_OPENGL_ES3_BIT_KHR
-            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
-            EGL14.EGL_RED_SIZE, 8,
-            EGL14.EGL_GREEN_SIZE, 8,
-            EGL14.EGL_BLUE_SIZE, 8,
-            EGL14.EGL_ALPHA_SIZE, 8,
-            EGL14.EGL_NONE
-        )
-        val configs = arrayOfNulls<EGLConfig>(1)
-        val numConfigs = IntArray(1)
-        EGL14.eglChooseConfig(eglDisplay, configAttribs, 0, configs, 0, 1, numConfigs, 0)
-        val chosen = configs[0] ?: throw IllegalStateException("No matching EGL ES 3.0 config")
+        // Request EGL_OPENGL_ES2_BIT in config matching (universally advertised across GPUs)
+        // and create an OpenGL ES 3.0 context via EGL_CONTEXT_CLIENT_VERSION = 3.
+        val chosen = chooseConfig(alphaSize = 8)
+            ?: chooseConfig(alphaSize = 0)
+            ?: throw IllegalStateException("No matching EGL config (err=0x${Integer.toHexString(EGL14.eglGetError())})")
         eglConfig = chosen
 
         val contextAttribs = intArrayOf(
@@ -229,37 +304,71 @@ class EglSurfaceRenderer(
         )
         eglContext = EGL14.eglCreateContext(eglDisplay, chosen, EGL14.EGL_NO_CONTEXT, contextAttribs, 0)
         if (eglContext == EGL14.EGL_NO_CONTEXT) {
-            throw IllegalStateException("Failed to create EGL ES 3.0 context")
+            throw IllegalStateException("eglCreateContext(ES 3) failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
         }
     }
 
-    private fun createWindowSurface(surface: Surface) {
+    private fun chooseConfig(alphaSize: Int): EGLConfig? {
+        val configAttribs = intArrayOf(
+            EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+            EGL14.EGL_SURFACE_TYPE, EGL14.EGL_WINDOW_BIT,
+            EGL14.EGL_RED_SIZE, 8,
+            EGL14.EGL_GREEN_SIZE, 8,
+            EGL14.EGL_BLUE_SIZE, 8,
+            EGL14.EGL_ALPHA_SIZE, alphaSize,
+            EGL14.EGL_NONE
+        )
+        val configs = arrayOfNulls<EGLConfig>(16)
+        val numConfigs = IntArray(1)
+        if (!EGL14.eglChooseConfig(eglDisplay, configAttribs, 0, configs, 0, configs.size, numConfigs, 0)) {
+            return null
+        }
+        val count = numConfigs[0].coerceAtMost(configs.size)
+        for (i in 0 until count) {
+            configs[i]?.let { return it }
+        }
+        return null
+    }
+
+    private fun createWindowSurface(surface: Surface): Boolean {
         destroyWindowSurface()
-        val config = eglConfig ?: return
+        if (!surface.isValid) return false
+        val config = eglConfig ?: return false
         val surfaceAttribs = intArrayOf(EGL14.EGL_NONE)
         eglSurface = EGL14.eglCreateWindowSurface(eglDisplay, config, surface, surfaceAttribs, 0)
-        makeCurrent()
+        if (eglSurface == EGL14.EGL_NO_SURFACE) {
+            Log.e(TAG, "eglCreateWindowSurface failed: 0x${Integer.toHexString(EGL14.eglGetError())}")
+            return false
+        }
+        if (!makeCurrent()) {
+            EGL14.eglDestroySurface(eglDisplay, eglSurface)
+            eglSurface = EGL14.EGL_NO_SURFACE
+            return false
+        }
         batch.initGl()
         atlas.initGl()
         sceneCallbacks.onGlCreated(atlas, batch)
+        return true
     }
 
     private fun destroyWindowSurface() {
         if (eglSurface != EGL14.EGL_NO_SURFACE) {
-            makeCurrent()
-            batch.releaseGl()
-            atlas.releaseGl()
-            sceneCallbacks.onGlDestroyed()
+            if (makeCurrent()) {
+                batch.releaseGl()
+                atlas.releaseGl()
+                sceneCallbacks.onGlDestroyed()
+            }
             makeCurrentNothing()
             EGL14.eglDestroySurface(eglDisplay, eglSurface)
             eglSurface = EGL14.EGL_NO_SURFACE
         }
     }
 
-    private fun makeCurrent() {
-        if (eglDisplay != EGL14.EGL_NO_DISPLAY && eglSurface != EGL14.EGL_NO_SURFACE) {
-            EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
+    private fun makeCurrent(): Boolean {
+        if (eglDisplay == EGL14.EGL_NO_DISPLAY || eglSurface == EGL14.EGL_NO_SURFACE || eglContext == EGL14.EGL_NO_CONTEXT) {
+            return false
         }
+        return EGL14.eglMakeCurrent(eglDisplay, eglSurface, eglSurface, eglContext)
     }
 
     private fun makeCurrentNothing() {
@@ -271,5 +380,15 @@ class EglSurfaceRenderer(
                 EGL14.EGL_NO_CONTEXT
             )
         }
+    }
+
+    private fun handleRenderFailure(where: String, error: Throwable) {
+        Log.e(TAG, "Render failure in $where", error)
+        scheduler.cancelPending()
+        onRenderError(error)
+    }
+
+    companion object {
+        private const val TAG = "MozartRender"
     }
 }

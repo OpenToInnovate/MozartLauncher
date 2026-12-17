@@ -9,6 +9,13 @@ data class AppEntry(
     val sortKey: String = label.lowercase()
 )
 
+data class AppShortcutItem(
+    val id: String,
+    val packageName: String,
+    val shortLabel: String,
+    val userHash: Int
+)
+
 data class NotificationItem(
     val key: String,
     val packageName: String,
@@ -26,9 +33,9 @@ data class ClockSnapshot(
     val minuteKey: Long
 )
 
-enum class ScreenMode {
-    LOCKED,
-    HOME,
+enum class HomeViewMode {
+    FAVORITES,
+    ALL_APPS,
     SEARCH
 }
 
@@ -59,7 +66,7 @@ data class ThemePalette(
         ): ThemePalette = ThemePalette(
             accent = accent,
             glassSurface = floatArrayOf(0.08f, 0.09f, 0.12f, 0.62f),
-            glassElevated = floatArrayOf(0.13f, 0.15f, 0.20f, 0.78f),
+            glassElevated = floatArrayOf(0.13f, 0.15f, 0.20f, 0.84f),
             hairlineBorder = floatArrayOf(1.0f, 1.0f, 1.0f, 0.12f),
             scrimLocked = floatArrayOf(0.02f, 0.03f, 0.05f, 0.62f),
             scrimHome = floatArrayOf(0.02f, 0.03f, 0.05f, 0.44f),
