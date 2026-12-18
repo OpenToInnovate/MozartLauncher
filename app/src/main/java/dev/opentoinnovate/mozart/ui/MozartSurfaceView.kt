@@ -37,6 +37,10 @@ class MozartSurfaceView(
         fun onOpenSettings()
         fun onOpenNotification(item: NotificationItem)
         fun onUnlockRequested()
+        fun onOpenCamera(centerX: Float, centerY: Float, sizePx: Float)
+        fun onClearAppNotifications(packageName: String)
+        fun onClearNonFavoriteNotifications(favoritePackages: Set<String>)
+        fun onClearAllNotifications()
     }
 
     private enum class GestureMode {
@@ -309,6 +313,20 @@ class MozartSurfaceView(
                 renderer.postToRenderThread { scene.animateUnlock(false) }
                 renderer.requestFrame()
             }
+            is LayoutEngine.HitTarget.CameraButton -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                callbacks.onOpenCamera(target.centerX, target.centerY, target.sizePx)
+            }
+            LayoutEngine.HitTarget.ClearAllNotifications -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                callbacks.onClearAllNotifications()
+            }
+            LayoutEngine.HitTarget.ClearNonFavoriteNotifications -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                callbacks.onClearNonFavoriteNotifications(
+                    snapshot.favorites.mapTo(HashSet()) { it.packageName }
+                )
+            }
             LayoutEngine.HitTarget.SettingsIcon -> callbacks.onOpenSettings()
             LayoutEngine.HitTarget.NotificationPermissionPill -> callbacks.onRequestNotificationAccess()
             LayoutEngine.HitTarget.OpenSelfAppInfo -> callbacks.onOpenSelfAppInfo()
@@ -325,6 +343,12 @@ class MozartSurfaceView(
                     scene.closePopup()
                 }
                 renderer.requestFrame()
+            }
+            is LayoutEngine.HitTarget.PopupClearAppNotifications -> {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                renderer.postToRenderThread { scene.closePopup() }
+                renderer.requestFrame()
+                callbacks.onClearAppNotifications(target.app.packageName)
             }
             is LayoutEngine.HitTarget.PopupShortcut -> {
                 renderer.postToRenderThread { scene.closePopup() }

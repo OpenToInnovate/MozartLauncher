@@ -103,6 +103,42 @@ class NotificationStore {
         remove(key)
     }
 
+    fun dismissPackage(packageName: String) {
+        dismissMatching { it.isClearable && it.packageName == packageName }
+    }
+
+    fun dismissPackagesExcluding(excludedPackages: Set<String>) {
+        dismissMatching { it.isClearable && !excludedPackages.contains(it.packageName) }
+    }
+
+    fun dismissAllClearable() {
+        dismissMatching { it.isClearable }
+    }
+
+    private fun dismissMatching(predicate: (RawNotification) -> Boolean) {
+        val removedKeys = ArrayList<String>()
+        val next = synchronized(lock) {
+            for (raw in rawByKey.values) {
+                if (predicate(raw)) {
+                    removedKeys.add(raw.key)
+                }
+            }
+            if (removedKeys.isEmpty()) return@synchronized null
+            for (key in removedKeys) {
+                rawByKey.remove(key)
+                intentByKey.remove(key)
+            }
+            rebuildLocked()
+        }
+        val cancel = cancelCallback
+        if (cancel != null) {
+            for (key in removedKeys) {
+                cancel.invoke(key)
+            }
+        }
+        if (next != null) dispatch(next)
+    }
+
     fun getContentIntent(key: String): PendingIntent? = synchronized(lock) {
         intentByKey[key]
     }

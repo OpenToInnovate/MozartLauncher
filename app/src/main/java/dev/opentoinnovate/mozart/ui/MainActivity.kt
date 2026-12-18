@@ -94,14 +94,7 @@ class MainActivity : Activity() {
             },
             onLaunchAppReady = { appId, cx, cy, size ->
                 runOnUiThread {
-                    val sv = surfaceView
-                    val half = (size * 0.5f).toInt().coerceAtLeast(16)
-                    val left = (cx - half).toInt().coerceAtLeast(0)
-                    val top = (cy - half).toInt().coerceAtLeast(0)
-                    val sourceBounds = Rect(left, top, left + half * 2, top + half * 2)
-                    val opts = sv?.let {
-                        ActivityOptions.makeScaleUpAnimation(it, left, top, half * 2, half * 2).toBundle()
-                    }
+                    val (sourceBounds, opts) = buildLaunchBoundsAndOptions(cx, cy, size)
                     appRepository?.launch(appId, sourceBounds, opts)
                 }
             }
@@ -207,6 +200,23 @@ class MainActivity : Activity() {
 
                 override fun onUnlockRequested() {
                     createdLockController.requestUnlock(this@MainActivity)
+                }
+
+                override fun onOpenCamera(centerX: Float, centerY: Float, sizePx: Float) {
+                    val (sourceBounds, opts) = buildLaunchBoundsAndOptions(centerX, centerY, sizePx)
+                    appRepository?.openCamera(sourceBounds, opts)
+                }
+
+                override fun onClearAppNotifications(packageName: String) {
+                    NotificationStore.shared.dismissPackage(packageName)
+                }
+
+                override fun onClearNonFavoriteNotifications(favoritePackages: Set<String>) {
+                    NotificationStore.shared.dismissPackagesExcluding(favoritePackages)
+                }
+
+                override fun onClearAllNotifications() {
+                    NotificationStore.shared.dismissAllClearable()
                 }
             }
         ).also { surfaceView = it }
@@ -596,6 +606,17 @@ class MainActivity : Activity() {
         }
         dialog.show()
         activeSettingsDialog = dialog
+    }
+
+    private fun buildLaunchBoundsAndOptions(cx: Float, cy: Float, size: Float): Pair<Rect, Bundle?> {
+        val half = (size * 0.5f).toInt().coerceAtLeast(16)
+        val left = (cx - half).toInt().coerceAtLeast(0)
+        val top = (cy - half).toInt().coerceAtLeast(0)
+        val bounds = Rect(left, top, left + half * 2, top + half * 2)
+        val opts = surfaceView?.let {
+            ActivityOptions.makeScaleUpAnimation(it, left, top, half * 2, half * 2).toBundle()
+        }
+        return bounds to opts
     }
 
     private fun handleBackAction(): Boolean {

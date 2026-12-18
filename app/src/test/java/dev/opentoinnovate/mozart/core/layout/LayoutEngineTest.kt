@@ -375,4 +375,85 @@ class LayoutEngineTest {
         assertEquals(5, styles.size)
         assertEquals(setOf(0, 1, 2, 3, 4), styles.mapTo(HashSet()) { it.id })
     }
+
+    @Test
+    fun cameraShortcutIconSitsBesideLockIconWithClearSeparation() {
+        val apps = sampleApps(4)
+        val input = baseInput(mode = HomeViewMode.FAVORITES, apps = apps, favorites = apps.take(2))
+        val sink = RecordingSink()
+        engine.emitScene(input, sink)
+
+        // Both mode 2 (Lock) and mode 4 (Camera) SDF glyph circles render on Home
+        assertTrue(sink.rectModes.contains(2f))
+        assertTrue(sink.rectModes.contains(4f))
+
+        val iconY = metrics.topInset + metrics.dp(16f + 15f)
+        val lockX = metrics.width - metrics.dp(18f + 15f)
+        val cameraX = metrics.width - metrics.dp(18f + 30f + 20f + 15f)
+        val gapMidX = metrics.width - metrics.dp(18f + 30f + 10f)
+
+        assertEquals(LayoutEngine.HitTarget.LockButton, engine.hitTest(input, lockX, iconY))
+        val camHit = engine.hitTest(input, cameraX, iconY)
+        assertTrue("Expected CameraButton hit, was $camHit", camHit is LayoutEngine.HitTarget.CameraButton)
+        assertEquals(metrics.dp(30f), (camHit as LayoutEngine.HitTarget.CameraButton).sizePx, 0.5f)
+        assertFalse(
+            "Gap midpoint should not trigger Lock or Camera accidentally",
+            engine.hitTest(input, gapMidX, iconY) is LayoutEngine.HitTarget.LockButton ||
+                engine.hitTest(input, gapMidX, iconY) is LayoutEngine.HitTarget.CameraButton
+        )
+    }
+
+    @Test
+    fun clearAllNotificationsAppearsInFavoritePopupHomeNonFavHeaderAndLockScreen() {
+        val apps = sampleApps(6)
+        val favs = listOf(apps[0])
+        val notifs = listOf(
+            NotificationItem("favClear", apps[0].packageName, apps[0].label, "Alice", "Hello", 9_000L, true, false),
+            NotificationItem("favOngoing", apps[0].packageName, apps[0].label, "Ongoing", "Call", 8_000L, false, true),
+            NotificationItem("otherClear", apps[3].packageName, apps[3].label, "News", "Update", 7_000L, true, false)
+        )
+
+        // 1. Long-press favorite popup shows "Clear all notifications (1)" and hit-tests cleanly
+        val popupInput = baseInput(
+            mode = HomeViewMode.FAVORITES,
+            apps = apps,
+            favorites = favs,
+            notifications = notifs
+        ).copy(popupApp = apps[0], popupIsFavorite = true, popupProgress = 1f)
+        val popupSink = RecordingSink()
+        engine.emitScene(popupInput, popupSink)
+        assertTrue(popupSink.overlayTexts.contains("Clear all notifications (1)"))
+        val cardY = ((metrics.height - metrics.dp(92f + 5 * 58f + 10f)) * 0.45f)
+        val popupClearHit = engine.hitTest(popupInput, metrics.width * 0.5f, cardY + metrics.dp(78f + 58f + 25f))
+        assertEquals(LayoutEngine.HitTarget.PopupClearAppNotifications(apps[0]), popupClearHit)
+
+        // 2. Home non-favorite NOTIFICATIONS section renders "Clear all" pill and hit-tests cleanly
+        val homeInput = baseInput(
+            mode = HomeViewMode.FAVORITES,
+            apps = apps,
+            favorites = favs,
+            notifications = notifs
+        )
+        val homeSink = RecordingSink()
+        engine.emitScene(homeInput, homeSink)
+        assertTrue(homeSink.texts.contains("Clear all"))
+        val headerY = metrics.topInset + metrics.dp(104f + LayoutEngine.ROW_HEIGHT_DP + 2f * LayoutEngine.INLINE_NOTIF_HEIGHT_DP + 16f)
+        val homeClearX = metrics.width - metrics.dp(56f + 37f)
+        assertEquals(
+            LayoutEngine.HitTarget.ClearNonFavoriteNotifications,
+            engine.hitTest(homeInput, homeClearX, headerY)
+        )
+
+        // 3. Lock Screen renders "Clear all" pill above notification stack and hit-tests cleanly
+        val lockInput = homeInput.copy(unlockProgress = 0f)
+        val lockSink = RecordingSink()
+        engine.emitScene(lockInput, lockSink)
+        assertTrue(lockSink.texts.contains("Clear all"))
+        val lockClearX = metrics.width - metrics.dp(18f + 40f)
+        val lockClearY = metrics.topInset + metrics.dp(202f - 32f + 13f)
+        assertEquals(
+            LayoutEngine.HitTarget.ClearAllNotifications,
+            engine.hitTest(lockInput, lockClearX, lockClearY)
+        )
+    }
 }

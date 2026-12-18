@@ -67,4 +67,41 @@ class NotificationStoreTest {
         store.dismiss("k2")
         assertEquals(listOf("k1"), store.snapshot.map { it.key })
     }
+
+    @Test
+    fun batchDismissClearsPackageNonFavoritesAndAllClearableOnly() {
+        val store = NotificationStore()
+        store.setSelfPackage("dev.opentoinnovate.mozart")
+        val canceledKeys = ArrayList<String>()
+        store.attachCancelHandler { canceledKeys.add(it) }
+
+        store.replaceAll(
+            listOf(
+                raw("fav1", pkg = "com.fav", time = 500L, clearable = true),
+                raw("favSummary", pkg = "com.fav", time = 450L, clearable = true, isSummary = true, groupKey = "g"),
+                raw("favPinned", pkg = "com.fav", time = 400L, clearable = false, ongoing = true),
+                raw("other1", pkg = "com.other1", time = 300L, clearable = true),
+                raw("other2", pkg = "com.other2", time = 200L, clearable = true),
+                raw("otherPinned", pkg = "com.other3", time = 100L, clearable = false, ongoing = true)
+            )
+        )
+
+        // 1. Clear all for favorite package "com.fav" (preserves ongoing non-clearable)
+        store.dismissPackage("com.fav")
+        assertEquals(listOf("fav1", "favSummary"), canceledKeys)
+        assertEquals(listOf("other1", "other2", "favPinned", "otherPinned"), store.snapshot.map { it.key })
+
+        // 2. Clear all non-favorite clearable alerts on Home
+        canceledKeys.clear()
+        store.dismissPackagesExcluding(setOf("com.fav"))
+        assertEquals(listOf("other1", "other2"), canceledKeys)
+        assertEquals(listOf("favPinned", "otherPinned"), store.snapshot.map { it.key })
+
+        // 3. Re-add a clearable alert and verify dismissAllClearable clears only clearable
+        canceledKeys.clear()
+        store.upsert(raw("temp", pkg = "com.temp", time = 600L, clearable = true))
+        store.dismissAllClearable()
+        assertEquals(listOf("temp"), canceledKeys)
+        assertEquals(listOf("favPinned", "otherPinned"), store.snapshot.map { it.key })
+    }
 }

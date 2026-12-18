@@ -71,6 +71,9 @@ class LayoutEngine {
         data object UnlockArea : HitTarget
 
         data object LockButton : HitTarget
+        data class CameraButton(val centerX: Float = 0f, val centerY: Float = 0f, val sizePx: Float = 0f) : HitTarget
+        data object ClearAllNotifications : HitTarget
+        data object ClearNonFavoriteNotifications : HitTarget
         data object SettingsIcon : HitTarget
         data object FavoritesBackPill : HitTarget
         data class AppRow(
@@ -88,6 +91,7 @@ class LayoutEngine {
         // App Pop-Up targets
         data object PopupScrim : HitTarget
         data class PopupToggleFavorite(val app: AppEntry) : HitTarget
+        data class PopupClearAppNotifications(val app: AppEntry) : HitTarget
         data class PopupShortcut(val shortcut: AppShortcutItem) : HitTarget
         data class PopupNotification(val item: NotificationItem) : HitTarget
         data class PopupAppInfo(val app: AppEntry) : HitTarget
@@ -241,6 +245,20 @@ class LayoutEngine {
         if (!input.notificationAccessGranted) {
             emitNotificationPermissionCard(cardX, stackTop, cardW, alpha, p, m, sink)
         } else if (input.notifications.isNotEmpty()) {
+            if (input.notifications.any { it.isClearable }) {
+                val clearW = m.dp(LOCK_CLEAR_W_DP)
+                val clearH = m.dp(LOCK_CLEAR_H_DP)
+                emitClearAllPill(
+                    x = cardX + cardW - clearW,
+                    y = stackTop - m.dp(LOCK_CLEAR_TOP_OFFSET_DP),
+                    w = clearW,
+                    h = clearH,
+                    alpha = alpha,
+                    p = p,
+                    m = m,
+                    sink = sink
+                )
+            }
             val visibleCount = min(maxCards, input.notifications.size)
             for (i in 0 until visibleCount) {
                 val item = input.notifications[i]
@@ -429,7 +447,7 @@ class LayoutEngine {
             bold = true
         )
 
-        emitLockIcon(m, p, uiAlpha, m.topInset + m.dp(16f) + shiftY, sink)
+        emitTopActionIcons(m, p, uiAlpha, m.topInset + m.dp(16f) + shiftY, sink)
 
         val listTop = favoritesTopY(m) + shiftY
         val listBottom = favoritesBottomY(m) + shiftY
@@ -617,7 +635,7 @@ class LayoutEngine {
                     if (hdrAlpha > 0.01f) {
                         sink.drawRect(
                             x = m.dp(18f),
-                            y = cursorY + m.dp(12f),
+                            y = cursorY + m.dp(15f),
                             w = m.dp(4f),
                             h = m.dp(4f),
                             cornerRadius = m.dp(2f),
@@ -629,12 +647,26 @@ class LayoutEngine {
                         sink.drawText(
                             text = "NOTIFICATIONS",
                             x = m.dp(28f),
-                            y = cursorY + m.dp(6f),
+                            y = cursorY + m.dp(9f),
                             sizePx = m.dp(11f),
                             color = p.textMuted,
                             alphaScale = hdrAlpha * 0.9f,
                             bold = true
                         )
+                        if (hasClearableOtherNotifications(input)) {
+                            val clearW = m.dp(HOME_CLEAR_W_DP)
+                            val clearH = m.dp(HOME_CLEAR_H_DP)
+                            emitClearAllPill(
+                                x = m.width - m.dp(56f) - clearW,
+                                y = cursorY + m.dp(5f),
+                                w = clearW,
+                                h = clearH,
+                                alpha = hdrAlpha,
+                                p = p,
+                                m = m,
+                                sink = sink
+                            )
+                        }
                     }
                     cursorY += hdrH
                 }
@@ -772,7 +804,7 @@ class LayoutEngine {
             alignCenterX = m.dp(18f) + backW * 0.5f
         )
 
-        emitLockIcon(m, p, uiAlpha, headerY, sink)
+        emitTopActionIcons(m, p, uiAlpha, headerY, sink)
 
         val listTop = allAppsTopY(m) + shiftY
         val listBottom = allAppsBottomY(m) + shiftY
@@ -1193,6 +1225,24 @@ class LayoutEngine {
         )
         cy += itemH + m.dp(8f)
 
+        val clearableCount = popupClearableCount(input)
+        if (clearableCount > 0) {
+            emitPopupRow(
+                x = cardX + m.dp(14f),
+                y = cy,
+                w = cardW - m.dp(28f),
+                h = itemH,
+                label = "Clear all notifications ($clearableCount)",
+                color = p.accent,
+                fill = POPUP_ROW_BG,
+                border = p.accent,
+                alpha = alpha,
+                m = m,
+                sink = sink
+            )
+            cy += itemH + m.dp(8f)
+        }
+
         for (shortcut in input.popupShortcuts) {
             emitPopupRow(
                 x = cardX + m.dp(14f),
@@ -1303,28 +1353,77 @@ class LayoutEngine {
         )
     }
 
-    private fun emitLockIcon(
+    private fun emitTopActionIcons(
         m: Metrics,
         p: ThemePalette,
         alpha: Float,
         y: Float,
         sink: RenderSink
     ) {
-        val lockSize = m.dp(LOCK_ICON_DP)
-        val lockX = m.width - m.dp(18f) - lockSize
+        val iconSize = m.dp(LOCK_ICON_DP)
+        val lockX = m.width - m.dp(18f) - iconSize
+        val cameraX = lockX - m.dp(CAMERA_LOCK_GAP_DP) - iconSize
+        emitHeaderGlyphIcon(cameraX, y, iconSize, 4f, p, alpha, sink)
+        emitHeaderGlyphIcon(lockX, y, iconSize, 2f, p, alpha, sink)
+    }
+
+    private fun emitHeaderGlyphIcon(
+        x: Float,
+        y: Float,
+        size: Float,
+        mode: Float,
+        p: ThemePalette,
+        alpha: Float,
+        sink: RenderSink
+    ) {
         sink.drawRect(
-            x = lockX,
+            x = x,
             y = y,
-            w = lockSize,
-            h = lockSize,
-            cornerRadius = lockSize * 0.5f,
+            w = size,
+            h = size,
+            cornerRadius = size * 0.5f,
             borderWidth = 0f,
             shadowSoftness = 0f,
             fillColor = p.textSecondary,
             fillAlphaScale = alpha * 0.92f,
             borderColor = p.glassSurface,
             borderAlphaScale = alpha * 0.85f,
-            mode = 2f
+            mode = mode
+        )
+    }
+
+    private fun emitClearAllPill(
+        x: Float,
+        y: Float,
+        w: Float,
+        h: Float,
+        alpha: Float,
+        p: ThemePalette,
+        m: Metrics,
+        sink: RenderSink
+    ) {
+        sink.drawRect(
+            x = x,
+            y = y,
+            w = w,
+            h = h,
+            cornerRadius = h * 0.5f,
+            borderWidth = m.dp(0.8f),
+            shadowSoftness = 0f,
+            fillColor = p.glassSurface,
+            fillAlphaScale = alpha * 0.88f,
+            borderColor = p.accent,
+            borderAlphaScale = alpha * 0.45f
+        )
+        sink.drawText(
+            text = "Clear all",
+            x = x + w * 0.5f,
+            y = y + (h - m.dp(13.5f)) * 0.5f,
+            sizePx = m.dp(11.5f),
+            color = p.accent,
+            alphaScale = alpha,
+            bold = true,
+            alignCenterX = x + w * 0.5f
         )
     }
 
@@ -1439,7 +1538,7 @@ class LayoutEngine {
         }
         val pillW = m.dp(116f)
         val pillH = m.dp(22f)
-        val homeCenterX = (m.dp(140f) + (m.width - m.dp(82f))) * 0.5f
+        val homeCenterX = (m.dp(140f) + (m.width - m.dp(120f))) * 0.5f
         val centerX = lerp(m.width * 0.5f, homeCenterX, input.unlockProgress.coerceIn(0f, 1f))
         val pillX = centerX - pillW * 0.5f
         val pillY = m.topInset + lerp(m.dp(6f), m.dp(18f), input.unlockProgress.coerceIn(0f, 1f))
@@ -1471,14 +1570,26 @@ class LayoutEngine {
         val m = input.metrics
 
         if (input.unlockProgress < 0.5f) {
+            val stackTop = lockNotifStackTop(m)
+            val cardX = m.dp(18f)
+            val cardW = m.width - m.dp(36f)
+            if (input.notificationAccessGranted && input.notifications.any { it.isClearable }) {
+                val clearW = m.dp(LOCK_CLEAR_W_DP)
+                val clearH = m.dp(LOCK_CLEAR_H_DP)
+                val clearX = cardX + cardW - clearW
+                val clearY = stackTop - m.dp(LOCK_CLEAR_TOP_OFFSET_DP)
+                val pad = m.dp(8f)
+                if (x in (clearX - pad)..(clearX + clearW + pad) &&
+                    y in (clearY - pad)..(clearY + clearH + pad)
+                ) {
+                    return HitTarget.ClearAllNotifications
+                }
+            }
             val clockTop = m.topInset + m.dp(56f)
             val clockBottom = clockTop + m.dp(124f)
             if (y in clockTop..clockBottom && x in m.dp(16f)..(m.width * 0.85f)) {
                 return HitTarget.LockClock
             }
-            val stackTop = lockNotifStackTop(m)
-            val cardX = m.dp(18f)
-            val cardW = m.width - m.dp(36f)
             if (!input.notificationAccessGranted) {
                 return hitTestPermissionCard(cardX, stackTop, cardW, m, x, y) ?: HitTarget.UnlockArea
             } else if (input.notifications.isNotEmpty()) {
@@ -1500,13 +1611,21 @@ class LayoutEngine {
         }
 
         val lockY = m.topInset + if (input.homeMode == HomeViewMode.FAVORITES) m.dp(16f) else m.dp(14f)
-        val lockSize = m.dp(LOCK_ICON_DP)
-        val lockX = m.width - m.dp(18f) - lockSize
-        val lockPad = m.dp(6f)
-        if (x in (lockX - lockPad)..(lockX + lockSize + lockPad) &&
-            y in (lockY - lockPad)..(lockY + lockSize + lockPad)
-        ) {
-            return HitTarget.LockButton
+        val iconSize = m.dp(LOCK_ICON_DP)
+        val lockX = m.width - m.dp(18f) - iconSize
+        val cameraX = lockX - m.dp(CAMERA_LOCK_GAP_DP) - iconSize
+        val topIconPad = m.dp(6f)
+        if (y in (lockY - topIconPad)..(lockY + iconSize + topIconPad)) {
+            if (x in (lockX - topIconPad)..(lockX + iconSize + topIconPad)) {
+                return HitTarget.LockButton
+            }
+            if (x in (cameraX - topIconPad)..(cameraX + iconSize + topIconPad)) {
+                return HitTarget.CameraButton(
+                    centerX = cameraX + iconSize * 0.5f,
+                    centerY = lockY + iconSize * 0.5f,
+                    sizePx = iconSize
+                )
+            }
         }
 
         if (input.homeMode != HomeViewMode.FAVORITES) {
@@ -1625,7 +1744,19 @@ class LayoutEngine {
             for (notif in input.notifications) {
                 if (isPackageInFavorites(notif.packageName, input.favorites)) continue
                 if (otherCount >= MAX_OTHER_HOME_NOTIFS) break
-                if (otherCount == 0) cursorY += m.dp(NOTIF_SECTION_HEADER_DP)
+                if (otherCount == 0) {
+                    val hdrH = m.dp(NOTIF_SECTION_HEADER_DP)
+                    if (hasClearableOtherNotifications(input)) {
+                        val clearW = m.dp(HOME_CLEAR_W_DP)
+                        val clearX = m.width - m.dp(56f) - clearW
+                        if (x in (clearX - m.dp(8f))..(clearX + clearW + m.dp(6f)) &&
+                            y in (cursorY - m.dp(4f))..(cursorY + hdrH + m.dp(4f))
+                        ) {
+                            return HitTarget.ClearNonFavoriteNotifications
+                        }
+                    }
+                    cursorY += hdrH
+                }
                 otherCount++
                 val cardH = m.dp(OTHER_NOTIF_CARD_HEIGHT_DP)
                 if (y in cursorY..(cursorY + cardH) && x in m.dp(18f)..(m.width - m.dp(54f))) {
@@ -1684,6 +1815,11 @@ class LayoutEngine {
         if (y in cy..(cy + itemH)) return HitTarget.PopupToggleFavorite(app)
         cy += itemH + m.dp(8f)
 
+        if (popupClearableCount(input) > 0) {
+            if (y in cy..(cy + itemH)) return HitTarget.PopupClearAppNotifications(app)
+            cy += itemH + m.dp(8f)
+        }
+
         for (shortcut in input.popupShortcuts) {
             if (y in cy..(cy + itemH)) return HitTarget.PopupShortcut(shortcut)
             cy += itemH + m.dp(8f)
@@ -1738,9 +1874,27 @@ class LayoutEngine {
         return max(h + m.dp(MIN_SCROLL_OVERSHOOT_DP), viewportH + m.dp(MIN_SCROLL_OVERSHOOT_DP))
     }
 
+    private fun popupClearableCount(input: SceneInput): Int {
+        val pkg = input.popupApp?.packageName ?: return 0
+        var count = 0
+        for (notif in input.notifications) {
+            if (notif.packageName == pkg && notif.isClearable) count++
+        }
+        return count
+    }
+
+    private fun hasClearableOtherNotifications(input: SceneInput): Boolean {
+        for (notif in input.notifications) {
+            if (notif.isClearable && !isPackageInFavorites(notif.packageName, input.favorites)) {
+                return true
+            }
+        }
+        return false
+    }
+
     private fun computePopupHeight(input: SceneInput): Float {
         val m = input.metrics
-        var rows = 2 + input.popupShortcuts.size
+        var rows = 2 + input.popupShortcuts.size + if (popupClearableCount(input) > 0) 1 else 0
         var nShown = 0
         val pkg = input.popupApp?.packageName
         if (pkg != null) {
@@ -1804,9 +1958,15 @@ class LayoutEngine {
         const val ROW_HEIGHT_DP = 56f
         const val INLINE_NOTIF_HEIGHT_DP = 56f
         private const val OTHER_NOTIF_CARD_HEIGHT_DP = 76f
-        private const val NOTIF_SECTION_HEADER_DP = 28f
+        private const val NOTIF_SECTION_HEADER_DP = 34f
+        private const val HOME_CLEAR_W_DP = 74f
+        private const val HOME_CLEAR_H_DP = 24f
+        private const val LOCK_CLEAR_W_DP = 80f
+        private const val LOCK_CLEAR_H_DP = 26f
+        private const val LOCK_CLEAR_TOP_OFFSET_DP = 32f
         private const val MIN_SCROLL_OVERSHOOT_DP = 92f
         private const val LOCK_ICON_DP = 30f
+        private const val CAMERA_LOCK_GAP_DP = 20f
         private const val SETTINGS_ICON_DP = 34f
         private const val NOTIF_CARD_HEIGHT_DP = 84f
         private const val NOTIF_CARD_GAP_DP = 10f

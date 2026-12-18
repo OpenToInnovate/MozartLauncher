@@ -264,7 +264,7 @@ void main() {
     }
 
     // Mode 3: GPU SDF Settings Gear Icon (vParams.x = rotation rad, vFillColor = gear tint, vBorderColor = backing)
-    if (mode >= 2.5) {
+    if (mode >= 2.5 && mode < 3.5) {
         float s = max(min(vHalfSize.x, vHalfSize.y), 1.0);
         vec2 p = vLocalPos / s;
 
@@ -285,6 +285,32 @@ void main() {
         float gearAa = max(fwidth(gearPx), 0.75);
         float gearMask = 1.0 - smoothstep(-gearAa * 0.5, gearAa * 0.5, gearPx);
         vec4 fgCol = vec4(vFillColor.rgb * vFillColor.a, vFillColor.a) * gearMask;
+
+        fragColor = fgCol + bgCol * (1.0 - fgCol.a);
+        if (fragColor.a < 0.002) discard;
+        return;
+    }
+
+    // Mode 4: GPU SDF Camera Icon (vFillColor = camera tint, vBorderColor = optional circle backing)
+    if (mode >= 3.5) {
+        float s = max(min(vHalfSize.x, vHalfSize.y), 1.0);
+        vec2 p = vLocalPos / s;
+
+        float bgD = (length(p) - 0.96) * s;
+        float bgAa = max(fwidth(bgD), 0.75);
+        float bgMask = 1.0 - smoothstep(-bgAa * 0.5, bgAa * 0.5, bgD);
+        vec4 bgCol = vec4(vBorderColor.rgb * vBorderColor.a, vBorderColor.a) * bgMask;
+
+        float bodyD = sdRoundedBox(p - vec2(0.0, 0.06), vec2(0.42, 0.27), 0.085);
+        float prismD = sdRoundedBox(p - vec2(0.0, -0.22), vec2(0.17, 0.09), 0.045);
+        float lensOuter = length(p - vec2(0.0, 0.06)) - 0.175;
+        float lensInner = length(p - vec2(0.0, 0.06)) - 0.085;
+        float flashDot = length(p - vec2(0.26, -0.09)) - 0.042;
+
+        float camPx = min(max(max(min(bodyD, prismD), -lensOuter), -flashDot), lensInner) * s;
+        float camAa = max(fwidth(camPx), 0.75);
+        float camMask = 1.0 - smoothstep(-camAa * 0.5, camAa * 0.5, camPx);
+        vec4 fgCol = vec4(vFillColor.rgb * vFillColor.a, vFillColor.a) * camMask;
 
         fragColor = fgCol + bgCol * (1.0 - fgCol.a);
         if (fragColor.a < 0.002) discard;

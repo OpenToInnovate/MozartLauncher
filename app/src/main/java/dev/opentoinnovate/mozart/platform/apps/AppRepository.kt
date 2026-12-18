@@ -15,6 +15,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.UserHandle
 import android.os.UserManager
+import android.provider.MediaStore
 import android.provider.Settings
 import dev.opentoinnovate.mozart.core.state.AppEntry
 import dev.opentoinnovate.mozart.core.state.AppShortcutItem
@@ -44,6 +45,9 @@ class AppRepository(
     private val userByHash = ConcurrentHashMap<Int, UserHandle>()
     private val iconCache = ConcurrentHashMap<String, Bitmap>()
     private val densityDpi = appContext.resources.displayMetrics.densityDpi
+
+    @Volatile
+    private var cameraAppId: String? = null
 
     private var registered = false
 
@@ -111,6 +115,7 @@ class AppRepository(
             }
 
             entries.sortWith(compareBy<AppEntry> { it.sortKey }.thenBy { it.packageName })
+            cameraAppId = selectCameraAppId(entries)
             onAppsUpdated(entries)
 
             for ((id, info) in infoList) {
@@ -154,6 +159,45 @@ class AppRepository(
         } catch (_: Throwable) {
             false
         }
+    }
+
+    fun openCamera(sourceBounds: Rect? = null, optionsBundle: Bundle? = null): Boolean {
+        val stillIntent = Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        val openedIntent = runCatching {
+            appContext.startActivity(stillIntent, optionsBundle)
+        }.isSuccess
+        if (openedIntent) return true
+
+        val fallbackId = cameraAppId
+        if (fallbackId != null && launch(fallbackId, sourceBounds, optionsBundle)) {
+            return true
+        }
+
+        val captureIntent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            appContext.startActivity(captureIntent, optionsBundle)
+        }.isSuccess
+    }
+
+    private fun selectCameraAppId(entries: List<AppEntry>): String? {
+        val preferredPackages = setOf(
+            "com.sonyericsson.android.camera",
+            "com.sonymobile.photopro",
+            "com.google.android.GoogleCamera",
+            "com.sec.android.app.camera",
+            "com.android.camera",
+            "com.android.camera2"
+        )
+        return entries.firstOrNull { it.packageName in preferredPackages }?.id
+            ?: entries.firstOrNull {
+                val label = it.sortKey.trim()
+                label == "camera" || label == "photography pro"
+            }?.id
+            ?: entries.firstOrNull { it.packageName.contains("camera", ignoreCase = true) }?.id
     }
 
     fun loadShortcutsAsync(app: AppEntry, onLoaded: (List<AppShortcutItem>) -> Unit) {
