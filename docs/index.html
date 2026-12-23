@@ -53,8 +53,8 @@
     body {
       min-height: 100vh;
       background:
-        radial-gradient(ellipse 70% 55% at 72% 10%, rgba(226, 180, 117, 0.08), transparent 65%),
-        radial-gradient(ellipse 60% 45% at 15% 40%, rgba(226, 180, 117, 0.04), transparent 70%),
+        radial-gradient(ellipse 70% 55% at 72% 10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 65%),
+        radial-gradient(ellipse 60% 45% at 15% 40%, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%),
         var(--bg);
       color: var(--ink);
       line-height: 1.62;
@@ -611,6 +611,395 @@
       text-align: center;
     }
 
+    .hero-color-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--accent) 36%, var(--rule));
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--ink-secondary);
+      transition: border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+    }
+
+    .hero-color-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent-bright);
+      transform: translateY(-1px);
+    }
+
+    .hero-color-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    /* HSV Colour Wheel Studio */
+    .theme-studio {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .wheel-panel,
+    .propagation-panel {
+      border-radius: 20px;
+      background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
+      border: 1px solid var(--rule);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .wheel-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .wheel-readout-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .wheel-swatch-preview {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 0 24px var(--accent-glow);
+      flex-shrink: 0;
+    }
+
+    .wheel-hex {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .wheel-hsv {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--stone);
+      margin-top: 2px;
+    }
+
+    .wheel-reset-btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-secondary);
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .wheel-reset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent-bright);
+    }
+
+    .wheel-canvas-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 6px 0;
+    }
+
+    #theme-wheel-canvas {
+      width: 240px;
+      height: 240px;
+      max-width: 100%;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .wheel-slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .wheel-slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      color: var(--ink-secondary);
+    }
+
+    .wheel-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #252320 0%, var(--accent) 100%);
+      border: 1px solid var(--rule);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .wheel-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid #141311;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .wheel-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      border: 2.5px solid #141311;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .preset-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .preset-chip::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--chip-color, var(--accent));
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    .preset-chip:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .preset-chip.active {
+      color: var(--accent-bright);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 14%, var(--surface-elevated));
+    }
+
+    .derived-heading {
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    .derived-palette {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .derived-chip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(12, 11, 9, 0.65);
+      border: 1px solid var(--rule);
+    }
+
+    .derived-swatch {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .derived-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .derived-hex {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--accent-bright);
+    }
+
+    .derived-role {
+      font-size: 0.72rem;
+      color: var(--stone);
+      line-height: 1.3;
+    }
+
+    .mini-ui-preview {
+      border-radius: 16px;
+      background: #0D0C0A;
+      border: 1px solid var(--rule);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .mini-notif {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px 12px 18px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(32, 30, 26, 0.92), rgba(18, 17, 15, 0.86));
+      box-shadow: 0 1px 0 color-mix(in srgb, var(--accent-bright) 32%, transparent) inset;
+    }
+
+    .mini-notif::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 11px;
+      bottom: 11px;
+      width: 3px;
+      border-radius: 2px;
+      background: var(--accent);
+    }
+
+    .mini-notif-title {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.25;
+    }
+
+    .mini-notif-body {
+      font-size: 0.76rem;
+      color: #D6D1C6;
+    }
+
+    .mini-clear-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .mini-wave-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .mini-wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(20, 19, 17, 0.92);
+      border: 1px solid var(--rule);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: #FFFFFF;
+    }
+
+    .mini-wave .active-letter {
+      color: var(--accent-bright);
+      transform: scale(1.3);
+      display: inline-block;
+    }
+
+    .mini-bubble {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: #161512;
+      border: 1.2px solid var(--accent-bright);
+      color: var(--accent-bright);
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .mini-shader-strip {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--rule));
+      aspect-ratio: 512 / 120;
+    }
+
+    #theme-shader-preview {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .theme-preview-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 960px) {
+      .theme-studio {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .derived-palette {
+        grid-template-columns: 1fr;
+      }
+    }
+
     .stage-tabs {
       position: relative;
       z-index: 2;
@@ -1062,6 +1451,7 @@
 
       <nav class="nav-links" aria-label="Primary">
         <a class="nav-link" href="#effects">OpenGL Effects</a>
+        <a class="nav-link" href="#theme">Colour Wheel</a>
         <a class="nav-link" href="#showcase">Screenshots</a>
         <a class="nav-link" href="#architecture">Shaders &amp; Engine</a>
         <a class="nav-link" href="#install">Install</a>
@@ -1153,6 +1543,11 @@
               <input type="color" id="hero-color-input" value="#E2B475" aria-label="Custom theme accent color" />
             </label>
           </div>
+          <a href="#theme" class="hero-color-chip" id="hero-color-chip">
+            <span class="hero-color-dot" id="hero-color-dot"></span>
+            <span id="hero-color-hex">#E2B475</span>
+            <span>&middot; Colour Wheel &darr;</span>
+          </a>
         </div>
         <div class="vfx-hint" style="margin-top:8px;">Drag / wheel · Tap app for warp launch · Wave on A–Z</div>
 
@@ -1293,6 +1688,125 @@
             <p>Fast 155ms radial launch shockwave with dual expanding blast rings, core ignition flare, and launched icon halo pop.</p>
           </div>
         </article>
+      </div>
+    </section>
+
+    <!-- Interactive HSV Colour Wheel Studio -->
+    <section class="section" id="theme">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">CUSTOM THEME &middot; HSV COLOUR WHEEL</div>
+          <h2>Beyond burnished brass. Any hue, live across every shader.</h2>
+        </div>
+        <p>Mozart Launcher&rsquo;s Settings &rarr; <strong>Theme Color</strong> embeds a zero-dependency HSV circular colour wheel with brightness control and instant GPU preview. Drag the wheel below to retint all five OpenGL shaders, notification rims, wave highlights, and launch halos simultaneously.</p>
+      </div>
+
+      <div class="theme-studio">
+        <div class="wheel-panel">
+          <div class="wheel-readout">
+            <div class="wheel-readout-left">
+              <div class="wheel-swatch-preview" id="theme-swatch-preview"></div>
+              <div>
+                <div class="wheel-hex" id="theme-hex-value">#E2B475</div>
+                <div class="wheel-hsv" id="theme-hsv-readout">HSV 35&deg; &middot; 48% &middot; 89%</div>
+              </div>
+            </div>
+            <button type="button" class="wheel-reset-btn" id="theme-reset-btn">Default Brass</button>
+          </div>
+
+          <div class="wheel-canvas-wrap">
+            <canvas id="theme-wheel-canvas" width="480" height="480" aria-label="Interactive HSV colour wheel"></canvas>
+          </div>
+
+          <div class="wheel-slider-row">
+            <div class="wheel-slider-head">
+              <label for="theme-brightness">Brightness (dark-theme legibility floor 35%)</label>
+              <span id="theme-brightness-val">89%</span>
+            </div>
+            <input type="range" class="wheel-slider" id="theme-brightness" min="35" max="100" value="89" />
+          </div>
+
+          <div class="preset-chips" role="group" aria-label="Curated colour presets">
+            <button type="button" class="preset-chip active" data-accent-hex="#E2B475" style="--chip-color:#E2B475">Brass</button>
+            <button type="button" class="preset-chip" data-accent-hex="#38E8FF" style="--chip-color:#38E8FF">Cyan</button>
+            <button type="button" class="preset-chip" data-accent-hex="#34E59B" style="--chip-color:#34E59B">Emerald</button>
+            <button type="button" class="preset-chip" data-accent-hex="#B278FF" style="--chip-color:#B278FF">Ultraviolet</button>
+            <button type="button" class="preset-chip" data-accent-hex="#FF5277" style="--chip-color:#FF5277">Crimson</button>
+            <button type="button" class="preset-chip" data-accent-hex="#FF9248" style="--chip-color:#FF9248">Amber</button>
+          </div>
+        </div>
+
+        <div class="propagation-panel">
+          <div>
+            <div class="derived-heading" style="margin-bottom:12px;">Derived GPU Palette (ThemePalette &amp; Shaders.kt)</div>
+            <div class="derived-palette">
+              <div class="derived-chip">
+                <div class="derived-swatch" id="derived-accent-swatch" style="background:#E2B475"></div>
+                <div>
+                  <div class="derived-name">uAccent</div>
+                  <div class="derived-hex" id="derived-accent-hex">#E2B475</div>
+                  <div class="derived-role">Primary theme accent</div>
+                </div>
+              </div>
+              <div class="derived-chip">
+                <div class="derived-swatch" id="derived-bright-swatch" style="background:#F2D6B1"></div>
+                <div>
+                  <div class="derived-name">accentBright</div>
+                  <div class="derived-hex" id="derived-bright-hex">#F2D6B1</div>
+                  <div class="derived-role">Wave, halo &amp; specular rim</div>
+                </div>
+              </div>
+              <div class="derived-chip">
+                <div class="derived-swatch" id="derived-twin-swatch" style="background:#90CE80"></div>
+                <div>
+                  <div class="derived-name">Harmonic Twin</div>
+                  <div class="derived-hex" id="derived-twin-hex">#90CE80</div>
+                  <div class="derived-role">Rodrigues +0.85 rad companion</div>
+                </div>
+              </div>
+              <div class="derived-chip">
+                <div class="derived-swatch" id="derived-glass-swatch" style="background:#1C1A16"></div>
+                <div>
+                  <div class="derived-name">Tinted Obsidian</div>
+                  <div class="derived-hex" id="derived-glass-hex">#1C1A16</div>
+                  <div class="derived-role">3.5% accent-dyed dark glass</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mini-ui-preview">
+            <div class="derived-heading">Live Launcher Component Propagation</div>
+            <div class="mini-notif">
+              <div>
+                <div class="mini-notif-title">Velvety Glass Ribbon</div>
+                <div class="mini-notif-body">Specular edge whisper &amp; thread adapt live</div>
+              </div>
+              <span class="mini-clear-pill">Clear all</span>
+            </div>
+
+            <div class="mini-wave-row">
+              <div class="mini-wave" aria-label="Alphabet wave highlight preview">
+                <span>&#9733;</span>
+                <span>A</span>
+                <span class="active-letter">B</span>
+                <span>C</span>
+                <span>D</span>
+              </div>
+              <div class="mini-bubble" aria-hidden="true">B</div>
+              <span class="vfx-hint">Bright white rest &rarr; accent peak</span>
+            </div>
+
+            <div class="mini-shader-strip">
+              <canvas id="theme-shader-preview" width="512" height="120" aria-label="Live active shader preview in chosen theme colour"></canvas>
+            </div>
+          </div>
+
+          <div class="theme-preview-footer">
+            <span class="vfx-hint">Every change syncs with the Hero phone &amp; all 6 shaders</span>
+            <button type="button" class="vfx-pulse-btn" id="theme-try-phone">Try Colour in Phone &uarr;</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -2395,6 +2909,7 @@
         document.querySelectorAll('.shader-pill').forEach(function (pill) {
           pill.classList.toggle('active', parseInt(pill.getAttribute('data-motion-style'), 10) === styleId);
         });
+        renderThemeShaderStrip();
         if (shouldPulse) {
           scrollVel = 0;
           pulsePhase = 0.001;
@@ -2760,8 +3275,189 @@
         });
       });
 
-      // Live accent theme switcher synchronized across Hero phone + all 6 gallery cards
-      function applyAccentTheme(hex) {
+      // 6. HSV Colour Wheel Studio (mirrors ColorWheelView.kt + ThemePalette + Shaders.kt)
+      function rgbToHsv(r255, g255, b255) {
+        var r = r255 / 255, g = g255 / 255, b = b255 / 255;
+        var max = Math.max(r, g, b), min = Math.min(r, g, b);
+        var d = max - min;
+        var h = 0;
+        if (d > 1e-6) {
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        var s = max === 0 ? 0 : d / max;
+        return { h: h, s: s, v: max };
+      }
+
+      function hsvToRgb(h, s, v) {
+        var c = v * s;
+        var hh = (((h % 360) + 360) % 360) / 60;
+        var x = c * (1 - Math.abs((hh % 2) - 1));
+        var r1 = 0, g1 = 0, b1 = 0;
+        if (hh < 1) { r1 = c; g1 = x; }
+        else if (hh < 2) { r1 = x; g1 = c; }
+        else if (hh < 3) { g1 = c; b1 = x; }
+        else if (hh < 4) { g1 = x; b1 = c; }
+        else if (hh < 5) { r1 = x; b1 = c; }
+        else { r1 = c; b1 = x; }
+        var m = v - c;
+        return [Math.round((r1 + m) * 255), Math.round((g1 + m) * 255), Math.round((b1 + m) * 255)];
+      }
+
+      function hueShiftRgb01(rgb, angle) {
+        var k = 0.57735027;
+        var cosA = Math.cos(angle);
+        var sinA = Math.sin(angle);
+        var dot = k * (rgb[0] + rgb[1] + rgb[2]);
+        var cx = k * rgb[2] - k * rgb[1];
+        var cy = k * rgb[0] - k * rgb[2];
+        var cz = k * rgb[1] - k * rgb[0];
+        return [
+          Math.max(0, Math.min(1, rgb[0] * cosA + cx * sinA + k * dot * (1 - cosA))),
+          Math.max(0, Math.min(1, rgb[1] * cosA + cy * sinA + k * dot * (1 - cosA))),
+          Math.max(0, Math.min(1, rgb[2] * cosA + cz * sinA + k * dot * (1 - cosA)))
+        ];
+      }
+
+      var wheelCanvas = document.getElementById('theme-wheel-canvas');
+      var wheelCtx = wheelCanvas ? wheelCanvas.getContext('2d') : null;
+      var wheelSize = 480;
+      var wheelCenter = wheelSize * 0.5;
+      var wheelRadius = 212;
+      var wheelBaseCanvas = document.createElement('canvas');
+      wheelBaseCanvas.width = wheelSize;
+      wheelBaseCanvas.height = wheelSize;
+
+      (function buildWheelBitmap() {
+        var bCtx = wheelBaseCanvas.getContext('2d');
+        if (!bCtx) return;
+        var img = bCtx.createImageData(wheelSize, wheelSize);
+        var data = img.data;
+        for (var y = 0; y < wheelSize; y++) {
+          var dy = y - wheelCenter;
+          for (var x = 0; x < wheelSize; x++) {
+            var dx = x - wheelCenter;
+            var dist = Math.hypot(dx, dy);
+            if (dist > wheelRadius + 1.5) continue;
+            var alpha = dist <= wheelRadius ? 255 : Math.max(0, Math.round((wheelRadius + 1.5 - dist) / 1.5 * 255));
+            var angle = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+            var sat = Math.min(1, dist / wheelRadius);
+            var rgb = hsvToRgb(angle, sat, 1);
+            var idx = (y * wheelSize + x) * 4;
+            data[idx] = rgb[0];
+            data[idx + 1] = rgb[1];
+            data[idx + 2] = rgb[2];
+            data[idx + 3] = alpha;
+          }
+        }
+        bCtx.putImageData(img, 0, 0);
+      })();
+
+      var initHsv = rgbToHsv(accentRgb255[0], accentRgb255[1], accentRgb255[2]);
+      var wheelH = initHsv.h;
+      var wheelS = initHsv.s;
+      var wheelV = Math.max(0.35, initHsv.v);
+      var wheelDragging = false;
+
+      function drawColorWheel() {
+        if (!wheelCtx) return;
+        wheelCtx.clearRect(0, 0, wheelSize, wheelSize);
+        wheelCtx.drawImage(wheelBaseCanvas, 0, 0);
+
+        // Darken according to Brightness/Value (matching ColorWheelView.kt)
+        var dimAlpha = Math.max(0, Math.min(0.65, 1 - wheelV));
+        if (dimAlpha > 0.005) {
+          wheelCtx.save();
+          wheelCtx.beginPath();
+          wheelCtx.arc(wheelCenter, wheelCenter, wheelRadius, 0, Math.PI * 2);
+          wheelCtx.fillStyle = 'rgba(0, 0, 0, ' + dimAlpha.toFixed(3) + ')';
+          wheelCtx.fill();
+          wheelCtx.restore();
+        }
+
+        // Subtle outer rim ring
+        wheelCtx.beginPath();
+        wheelCtx.arc(wheelCenter, wheelCenter, wheelRadius, 0, Math.PI * 2);
+        wheelCtx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+        wheelCtx.lineWidth = 3;
+        wheelCtx.stroke();
+
+        // Floating thumb indicator
+        var rad = (wheelH / 180) * Math.PI;
+        var tx = wheelCenter + Math.cos(rad) * wheelS * wheelRadius;
+        var ty = wheelCenter + Math.sin(rad) * wheelS * wheelRadius;
+        var thumbR = 19;
+
+        wheelCtx.beginPath();
+        wheelCtx.arc(tx, ty, thumbR, 0, Math.PI * 2);
+        wheelCtx.fillStyle = accentHex;
+        wheelCtx.fill();
+        wheelCtx.lineWidth = 8;
+        wheelCtx.strokeStyle = 'rgba(12, 12, 10, 0.85)';
+        wheelCtx.stroke();
+        wheelCtx.lineWidth = 4;
+        wheelCtx.strokeStyle = '#FFFFFF';
+        wheelCtx.stroke();
+      }
+
+      var themeShaderCanvas = document.getElementById('theme-shader-preview');
+      var themeShaderCtx = themeShaderCanvas ? themeShaderCanvas.getContext('2d') : null;
+
+      function renderThemeShaderStrip() {
+        if (!themeShaderCanvas || !themeShaderCtx) return;
+        var w = themeShaderCanvas.width;
+        var h = themeShaderCanvas.height;
+        if (galleryPipe) {
+          drawKineticPipeline(galleryPipe, galleryOffscreen.width, galleryOffscreen.height, {
+            phase: peakPhases[activeMotionStyle] || 0.28,
+            energy: 0.96,
+            dir: 0.52,
+            focusY: 0.50,
+            heat: 0.85,
+            accent: accentRgb,
+            launchOriginX: 0.5,
+            launchOriginY: 0.5,
+            launchProgress: 0,
+            style: activeMotionStyle
+          });
+          themeShaderCtx.clearRect(0, 0, w, h);
+          themeShaderCtx.drawImage(galleryOffscreen, 0, 90, galleryOffscreen.width, 140, 0, 0, w, h);
+        } else {
+          var g = themeShaderCtx.createLinearGradient(0, 0, w, h);
+          g.addColorStop(0, '#0C0B09');
+          g.addColorStop(0.5, rgbaStr(accentRgb255, 0.42));
+          g.addColorStop(1, '#0C0B09');
+          themeShaderCtx.fillStyle = g;
+          themeShaderCtx.fillRect(0, 0, w, h);
+        }
+      }
+
+      function updateDerivedSwatches() {
+        var twin01 = hueShiftRgb01(accentRgb, 0.85);
+        var twinHex = rgb255ToHex(twin01[0] * 255, twin01[1] * 255, twin01[2] * 255);
+        var glassHex = rgb255ToHex(
+          (0.085 + accentRgb[0] * 0.03) * 255,
+          (0.085 + accentRgb[1] * 0.03) * 255,
+          (0.075 + accentRgb[2] * 0.03) * 255
+        );
+
+        var pairs = [
+          ['derived-accent', accentHex],
+          ['derived-bright', accentBrightHex],
+          ['derived-twin', twinHex],
+          ['derived-glass', glassHex]
+        ];
+        pairs.forEach(function (pair) {
+          var sw = document.getElementById(pair[0] + '-swatch');
+          var tx = document.getElementById(pair[0] + '-hex');
+          if (sw) sw.style.background = pair[1];
+          if (tx) tx.textContent = pair[1];
+        });
+      }
+
+      // Live accent theme switcher synchronized across Hero phone, Colour Wheel Studio & all 6 gallery cards
+      function applyAccentTheme(hex, fromWheel) {
         accentHex = hex.toUpperCase();
         accentRgb255 = hexToRgb255(accentHex);
         accentRgb = [accentRgb255[0] / 255, accentRgb255[1] / 255, accentRgb255[2] / 255];
@@ -2771,6 +3467,13 @@
           Math.round(accentRgb255[2] * 0.55 + 255 * 0.45)
         ];
         accentBrightHex = rgb255ToHex(accentBright255[0], accentBright255[1], accentBright255[2]);
+
+        if (!fromWheel) {
+          var nextHsv = rgbToHsv(accentRgb255[0], accentRgb255[1], accentRgb255[2]);
+          wheelH = nextHsv.h;
+          wheelS = nextHsv.s;
+          wheelV = Math.max(0.35, nextHsv.v);
+        }
 
         var rootStyle = document.documentElement.style;
         rootStyle.setProperty('--accent', accentHex);
@@ -2785,13 +3488,88 @@
         if (heroColorIn && heroColorIn.value.toUpperCase() !== accentHex) heroColorIn.value = accentHex;
         if (galColorIn && galColorIn.value.toUpperCase() !== accentHex) galColorIn.value = accentHex;
 
+        var heroHexEl = document.getElementById('hero-color-hex');
+        var themeHexEl = document.getElementById('theme-hex-value');
+        var themeHsvEl = document.getElementById('theme-hsv-readout');
+        var brightSlider = document.getElementById('theme-brightness');
+        var brightVal = document.getElementById('theme-brightness-val');
+        if (heroHexEl) heroHexEl.textContent = accentHex;
+        if (themeHexEl) themeHexEl.textContent = accentHex;
+        if (themeHsvEl) {
+          themeHsvEl.textContent = 'HSV ' + Math.round(wheelH) + '\u00B0 \u00B7 ' +
+            Math.round(wheelS * 100) + '% \u00B7 ' + Math.round(wheelV * 100) + '%';
+        }
+        var pctV = Math.round(wheelV * 100);
+        if (brightSlider && parseInt(brightSlider.value, 10) !== pctV) brightSlider.value = pctV;
+        if (brightVal) brightVal.textContent = pctV + '%';
+
+        drawColorWheel();
+        updateDerivedSwatches();
+        renderThemeShaderStrip();
         renderFrame(!isIdleNow);
         renderAllGalleryStatic();
       }
 
+      if (wheelCanvas) {
+        function updateWheelFromPointer(e) {
+          var rect = wheelCanvas.getBoundingClientRect();
+          var px = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * wheelSize;
+          var py = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * wheelSize;
+          var dx = px - wheelCenter;
+          var dy = py - wheelCenter;
+          var dist = Math.hypot(dx, dy);
+          wheelH = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+          wheelS = Math.min(1, dist / wheelRadius);
+          var rgb = hsvToRgb(wheelH, wheelS, wheelV);
+          applyAccentTheme(rgb255ToHex(rgb[0], rgb[1], rgb[2]), true);
+        }
+        wheelCanvas.addEventListener('pointerdown', function (e) {
+          wheelDragging = true;
+          wheelCanvas.setPointerCapture && wheelCanvas.setPointerCapture(e.pointerId);
+          updateWheelFromPointer(e);
+        });
+        wheelCanvas.addEventListener('pointermove', function (e) {
+          if (!wheelDragging) return;
+          updateWheelFromPointer(e);
+        });
+        function endWheelDrag() { wheelDragging = false; }
+        wheelCanvas.addEventListener('pointerup', endWheelDrag);
+        wheelCanvas.addEventListener('pointercancel', endWheelDrag);
+      }
+
+      var brightSliderEl = document.getElementById('theme-brightness');
+      if (brightSliderEl) {
+        brightSliderEl.addEventListener('input', function () {
+          wheelV = Math.max(0.35, Math.min(1, parseInt(brightSliderEl.value, 10) / 100));
+          var rgb = hsvToRgb(wheelH, wheelS, wheelV);
+          applyAccentTheme(rgb255ToHex(rgb[0], rgb[1], rgb[2]), true);
+        });
+      }
+
+      var resetThemeBtn = document.getElementById('theme-reset-btn');
+      if (resetThemeBtn) {
+        resetThemeBtn.addEventListener('click', function () {
+          applyAccentTheme('#E2B475', false);
+        });
+      }
+
+      var tryColorPhoneBtn = document.getElementById('theme-try-phone');
+      if (tryColorPhoneBtn) {
+        tryColorPhoneBtn.addEventListener('click', function () {
+          var firstTab = document.querySelector('[data-stage-tab="0"]');
+          firstTab && firstTab.click();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(function () {
+            scrollVel = 0;
+            pulsePhase = 0.001;
+            scheduleFrame();
+          }, 260);
+        });
+      }
+
       document.querySelectorAll('[data-accent-hex]').forEach(function (dot) {
         dot.addEventListener('click', function () {
-          applyAccentTheme(dot.getAttribute('data-accent-hex'));
+          applyAccentTheme(dot.getAttribute('data-accent-hex'), false);
         });
       });
 
@@ -2799,7 +3577,7 @@
         var inp = document.getElementById(id);
         if (inp) {
           inp.addEventListener('input', function () {
-            applyAccentTheme(inp.value);
+            applyAccentTheme(inp.value, false);
           });
         }
       });
@@ -2808,7 +3586,10 @@
         renderFrame(!isIdleNow);
       });
 
-      // Initial 0 FPS static renders for both Hero phone and all 6 gallery cards
+      // Initial 0 FPS static renders for Hero phone, Colour Wheel Studio, and all 6 gallery cards
+      drawColorWheel();
+      updateDerivedSwatches();
+      renderThemeShaderStrip();
       renderFrame(false);
       renderAllGalleryStatic();
 
