@@ -24,6 +24,9 @@
       --brass: #E2B475;
       --brass-bright: #F7D9A4;
       --brass-dim: rgba(226, 180, 117, 0.16);
+      --accent: #E2B475;
+      --accent-bright: #F7D9A4;
+      --accent-glow: rgba(226, 180, 117, 0.16);
       --rule: rgba(245, 242, 235, 0.10);
       --rule-strong: rgba(245, 242, 235, 0.24);
       --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -286,10 +289,11 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -52%);
-      background: radial-gradient(circle, rgba(226, 180, 117, 0.16) 0%, rgba(226, 180, 117, 0.04) 45%, transparent 72%);
+      background: radial-gradient(circle, var(--accent-glow) 0%, transparent 72%);
       filter: blur(22px);
       pointer-events: none;
       z-index: 0;
+      transition: background 0.25s ease;
     }
 
     .stage-watermark {
@@ -383,22 +387,228 @@
       font-family: var(--font-mono);
       font-size: 0.74rem;
       font-weight: 500;
-      color: var(--brass-bright);
+      color: var(--accent-bright);
       background: var(--surface-elevated);
-      border: 1px solid rgba(226, 180, 117, 0.34);
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
       transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
     }
 
-    .vfx-pulse-btn:hover {
-      border-color: var(--brass);
-      background: rgba(226, 180, 117, 0.14);
+    .vfx-pulse-btn:hover,
+    .vfx-pulse-btn.active {
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
       transform: translateY(-1px);
+    }
+
+    .shader-pills {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      max-width: 370px;
+    }
+
+    .shader-pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .shader-pill:hover {
+      border-color: var(--rule-strong);
+      color: var(--ink);
+    }
+
+    .shader-pill.active {
+      color: var(--accent-bright);
+      background: color-mix(in srgb, var(--accent) 16%, var(--surface-elevated));
+      border-color: var(--accent);
+    }
+
+    .accent-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+    }
+
+    .accent-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .accent-dot:hover {
+      transform: scale(1.15);
+    }
+
+    .accent-dot.active {
+      border-color: #FFFFFF;
+      box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
+      transform: scale(1.12);
+    }
+
+    .accent-picker-wrap {
+      position: relative;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      overflow: hidden;
+      background: conic-gradient(#FF5277, #FF9248, #E2B475, #34E59B, #38E8FF, #B278FF, #FF5277);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .accent-picker-wrap input[type="color"] {
+      position: absolute;
+      inset: -6px;
+      width: 30px;
+      height: 30px;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    /* OpenGL Effects Gallery */
+    .effects-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .effects-toolbar-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .effects-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .effect-card {
+      display: flex;
+      flex-direction: column;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--surface-elevated) 0%, var(--surface) 100%);
+      border: 1px solid var(--rule);
+      overflow: hidden;
+      transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .effect-card:hover,
+    .effect-card.is-live {
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .effect-viewport {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      width: 100%;
+      background: #0A0A08;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .effect-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .effect-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(10, 10, 8, 0.78);
+      border: 1px solid rgba(245, 242, 235, 0.16);
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      letter-spacing: 0.05em;
+      color: var(--ink-secondary);
+      pointer-events: none;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+
+    .effect-card.is-live .effect-badge {
+      color: var(--accent-bright);
+      border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    }
+
+    .effect-try-btn {
+      position: absolute;
+      right: 10px;
+      bottom: 10px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(14, 13, 11, 0.86);
+      border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--accent-bright);
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 500;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .effect-try-btn:hover {
+      background: color-mix(in srgb, var(--accent) 26%, rgba(14, 13, 11, 0.92));
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .effect-body {
+      padding: 16px 18px 18px;
+      flex: 1;
+    }
+
+    .effect-body h3 {
+      font-size: 1.02rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+
+    .effect-body p {
+      font-size: 0.85rem;
+      color: var(--ink-secondary);
+      line-height: 1.54;
     }
 
     .vfx-hint {
       font-family: var(--font-mono);
       font-size: 0.72rem;
       color: var(--stone);
+      text-align: center;
     }
 
     .stage-tabs {
@@ -798,6 +1008,9 @@
       .spec-cell:nth-last-child(-n+2) {
         border-bottom: 0;
       }
+      .effects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
       .shots-grid, .arch-grid, .icon-row, .install-grid {
         grid-template-columns: 1fr;
       }
@@ -807,6 +1020,12 @@
       }
       .arch-row:nth-child(2n) {
         padding-left: 0;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .effects-grid {
+        grid-template-columns: 1fr;
       }
     }
 
@@ -842,7 +1061,8 @@
       </a>
 
       <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link" href="#showcase">VFX Showcase</a>
+        <a class="nav-link" href="#effects">OpenGL Effects</a>
+        <a class="nav-link" href="#showcase">Screenshots</a>
         <a class="nav-link" href="#architecture">Shaders &amp; Engine</a>
         <a class="nav-link" href="#install">Install</a>
         <a class="nav-link" href="https://github.com/OpenToInnovate/MozartLauncher/releases" target="_blank" rel="noopener">Releases</a>
@@ -860,10 +1080,10 @@
     <!-- Dark Editorial Hero with Live WebGL2 Shader Demo -->
     <section class="hero">
       <div>
-        <div class="eyebrow">OPENGLES 3.0 KINETIC FIELD · 0 FPS IDLE · 120 HZ MOTION</div>
+        <div class="eyebrow">OPENGLES 3.0 · 5 MOTION SHADERS · 0 FPS IDLE · 120 HZ</div>
         <h1>Mozart Launcher.</h1>
         <p class="hero-sub">
-          A weightless dark-first Android launcher sculpted in obsidian carbon and burnished brass. Drag or scroll inside the screen to wake the GLSL 300 es volumetric caustic field, specular notification glass, optical lens zoom, and scroll-revealed Settings gear—then watch frame updates drop strictly back to <strong>0 FPS</strong> the instant motion settles.
+          A weightless dark-first Android launcher powered by five selectable <strong>GLSL 300 es</strong> kinetic shaders, a <strong>155ms Warp-Ignition</strong> app launch shockwave, and live custom HSV color themes. Switch shaders below, drag or scroll inside the phone, tap any app icon to fire the warp launch—then watch frame updates drop strictly back to <strong>0 FPS</strong> the instant motion settles.
         </p>
 
         <div class="cta-row">
@@ -909,13 +1129,32 @@
           </div>
         </div>
 
+        <div class="shader-pills" role="group" aria-label="OpenGL Motion VFX style">
+          <button type="button" class="shader-pill active" data-motion-style="0">Caustic Silk</button>
+          <button type="button" class="shader-pill" data-motion-style="1">Aurora Ribbons</button>
+          <button type="button" class="shader-pill" data-motion-style="2">Nebula Vortex</button>
+          <button type="button" class="shader-pill" data-motion-style="3">Prism Lattice</button>
+          <button type="button" class="shader-pill" data-motion-style="4">Harmonic Ripples</button>
+        </div>
+
         <div class="vfx-controls">
           <button type="button" class="vfx-pulse-btn" id="vfx-pulse-btn">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
             <span>Pulse Scroll VFX</span>
           </button>
-          <span class="vfx-hint">Drag / wheel screen · Wave on A–Z rail</span>
+          <div class="accent-bar" role="group" aria-label="Accent color theme">
+            <button type="button" class="accent-dot active" data-accent-hex="#E2B475" style="background:#E2B475" title="Burnished Brass"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#38E8FF" style="background:#38E8FF" title="Electric Cyan"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#34E59B" style="background:#34E59B" title="Emerald Pulse"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#B278FF" style="background:#B278FF" title="Ultraviolet"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#FF5277" style="background:#FF5277" title="Crimson Rose"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#FF9248" style="background:#FF9248" title="Solar Amber"></button>
+            <label class="accent-picker-wrap" title="Custom color wheel">
+              <input type="color" id="hero-color-input" value="#E2B475" aria-label="Custom theme accent color" />
+            </label>
+          </div>
         </div>
+        <div class="vfx-hint" style="margin-top:8px;">Drag / wheel · Tap app for warp launch · Wave on A–Z</div>
 
         <div class="stage-tabs" role="tablist" aria-label="Launcher screen views">
           <button type="button" class="stage-tab active" data-stage-tab="0" role="tab" aria-selected="true">Live Home VFX</button>
@@ -942,6 +1181,118 @@
       <div class="spec-cell">
         <div class="spec-value" id="kpi-size">2.19 MB</div>
         <div class="spec-label">Signed V1+V2 APK</div>
+      </div>
+    </section>
+
+    <!-- OpenGL ES 3.0 Effects Gallery (all 5 motion shaders + Warp Ignition launch) -->
+    <section class="section" id="effects">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">OPENGL ES 3.0 EFFECTS GALLERY</div>
+          <h2>Every shader, live in WebGL2.</h2>
+        </div>
+        <p>All five scroll-reactive motion fields and the 155ms Warp-Ignition launch shockwave run directly from Mozart&rsquo;s production <code>GLSL 300 es</code> fragment shader, tinted live by your theme color and resting at 0 FPS.</p>
+      </div>
+
+      <div class="effects-toolbar">
+        <div class="effects-toolbar-left">
+          <button type="button" class="vfx-pulse-btn" id="effects-play-all">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+            <span id="effects-play-label">Play All Live</span>
+          </button>
+          <div class="accent-bar" role="group" aria-label="Sync theme color across all shaders">
+            <button type="button" class="accent-dot active" data-accent-hex="#E2B475" style="background:#E2B475" title="Burnished Brass"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#38E8FF" style="background:#38E8FF" title="Electric Cyan"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#34E59B" style="background:#34E59B" title="Emerald Pulse"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#B278FF" style="background:#B278FF" title="Ultraviolet"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#FF5277" style="background:#FF5277" title="Crimson Rose"></button>
+            <button type="button" class="accent-dot" data-accent-hex="#FF9248" style="background:#FF9248" title="Solar Amber"></button>
+            <label class="accent-picker-wrap" title="Custom color wheel">
+              <input type="color" id="gallery-color-input" value="#E2B475" aria-label="Custom theme accent color" />
+            </label>
+          </div>
+        </div>
+        <span class="vfx-hint">Hover or tap any card to animate &middot; 0 FPS at rest</span>
+      </div>
+
+      <div class="effects-grid">
+        <article class="effect-card" data-effect-card="0" data-effect-kind="motion" data-style="0">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Caustic Silk OpenGL shader preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; PEAK</span>
+            <button type="button" class="effect-try-btn" data-try-effect="0">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">01 &middot; DEFAULT &middot; CAUSTIC SILK</div>
+            <h3>Caustic Silk</h3>
+            <p>Volumetric domain-warped liquid caustics, left kinetic velocity meridian filament, and parallax depth interference arcs.</p>
+          </div>
+        </article>
+
+        <article class="effect-card" data-effect-card="1" data-effect-kind="motion" data-style="1">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Aurora Ribbons OpenGL shader preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; PEAK</span>
+            <button type="button" class="effect-try-btn" data-try-effect="1">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">02 &middot; SPECTRAL &middot; AURORA RIBBONS</div>
+            <h3>Aurora Ribbons</h3>
+            <p>Three velocity-skewed polar curtains with high-frequency vertical shimmer and Rodrigues hue-shifted harmonic separation.</p>
+          </div>
+        </article>
+
+        <article class="effect-card" data-effect-card="2" data-effect-kind="motion" data-style="2">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Nebula Vortex OpenGL shader preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; PEAK</span>
+            <button type="button" class="effect-try-btn" data-try-effect="2">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">03 &middot; POLAR &middot; NEBULA VORTEX</div>
+            <h3>Nebula Vortex</h3>
+            <p>Logarithmic 3-arm spiral braiding fine counter-rotating plasma filaments around an incandescent orbital resonance halo.</p>
+          </div>
+        </article>
+
+        <article class="effect-card" data-effect-card="3" data-effect-kind="motion" data-style="3">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Prism Lattice OpenGL shader preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; PEAK</span>
+            <button type="button" class="effect-try-btn" data-try-effect="3">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">04 &middot; OPTICAL &middot; PRISM LATTICE</div>
+            <h3>Prism Lattice</h3>
+            <p>Barrel-distorted perspective grid with luminous intersection nodes and a directional velocity scan beam.</p>
+          </div>
+        </article>
+
+        <article class="effect-card" data-effect-card="4" data-effect-kind="motion" data-style="4">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Harmonic Ripples OpenGL shader preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; PEAK</span>
+            <button type="button" class="effect-try-btn" data-try-effect="4">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">05 &middot; ACOUSTIC &middot; HARMONIC RIPPLES</div>
+            <h3>Harmonic Ripples</h3>
+            <p>Three phase-locked acoustic emitters generating constructive Chladni wave crests and a centered focal resonance ring.</p>
+          </div>
+        </article>
+
+        <article class="effect-card" data-effect-card="launch" data-effect-kind="launch" data-style="0">
+          <div class="effect-viewport">
+            <canvas class="effect-canvas" width="512" height="320" aria-label="Warp Ignition launch shockwave preview"></canvas>
+            <span class="effect-badge">GLSL 300 ES &middot; 155MS</span>
+            <button type="button" class="effect-try-btn" data-try-effect="launch">Try in Phone &uarr;</button>
+          </div>
+          <div class="effect-body">
+            <div class="shot-meta">06 &middot; APP LAUNCH &middot; WARP IGNITION</div>
+            <h3>Warp Ignition</h3>
+            <p>Fast 155ms radial launch shockwave with dual expanding blast rings, core ignition flare, and launched icon halo pop.</p>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -1001,12 +1352,12 @@
           <p>Four kinetic springs (<code>scrollEnergy</code>, <code>scrollDir</code>, <code>focusYNorm</code>, and <code>notifHeat</code>) step on touch/fling and decay smoothly back to zero—halting <code>Choreographer</code> callbacks and hinting <code>Surface.setFrameRate(0f)</code> at rest.</p>
         </div>
         <div class="arch-row">
-          <h3>GLES 3.0 Kinetic Field + 4-Mode SDF</h3>
-          <p><code>KINETIC_FIELD_FRAGMENT</code> paints the focal lens ribbon, caustic interference, velocity meridian, and depth arcs, while <code>SDF_RECT_FRAGMENT</code> renders crisp cards, anisotropic notification glass, the padlock icon, and rotating gear.</p>
+          <h3>5 Motion Shaders + 5-Mode SDF</h3>
+          <p><code>KINETIC_FIELD_FRAGMENT</code> powers all five selectable motion fields (Caustic Silk, Aurora Ribbons, Nebula Vortex, Prism Lattice, Harmonic Ripples) plus the Warp-Ignition launch shockwave, while <code>SDF_RECT_FRAGMENT</code> renders velvety borderless notification glass, padlock, camera icon, and rotating gear.</p>
         </div>
         <div class="arch-row">
-          <h3>Frameless Home &amp; Scroll Settings</h3>
-          <p>Favorites sit frameless directly over your live atmosphere. Scroll down to reveal and rotate the bottom-left Settings gear for Default Home, Notification Access, Updates, and the hidden FPS HUD.</p>
+          <h3>Frameless Home, Camera &amp; Clear All</h3>
+          <p>Circle-default icons (customizable in Settings), custom HSV color wheel theming, top-right Camera &amp; Lock SDF icons, and 1-tap Clear All notification actions across favorite pop-ups, Home, and the Lock screen.</p>
         </div>
         <div class="arch-row">
           <h3>Zero-Permission V1+V2 Package</h3>
@@ -1070,7 +1421,7 @@
         <div class="install-col">
           <div class="install-step">02 · SCROLL FOR SETTINGS</div>
           <h3>Reveal Bottom-Left Gear</h3>
-          <p>Scroll down on the Favorites Home screen to fade in the rotating brass Settings gear for <strong>Default Home</strong>, <strong>Updates</strong>, and the <strong>0 / 120 FPS HUD</strong>.</p>
+          <p>Scroll down on Favorites to reveal the rotating Settings gear for the <strong>Theme Color Wheel</strong>, <strong>OpenGL Motion VFX</strong>, <strong>Icon Shape</strong>, <strong>Default Home</strong>, and <strong>0 / 120 FPS HUD</strong>.</p>
         </div>
 
         <div class="install-col">
@@ -1211,117 +1562,236 @@
         if (e.key === 'Escape') closeLightbox();
       });
 
-      // 4. Live Interactive WebGL2 GLSL 300 es Kinetic Field + Canvas 2D UI Demo
+      // 4. Exact Production GLSL 300 es Kinetic Field (5 Motion Shaders + Warp Ignition) + Hero & Gallery
       var screenEl = document.getElementById('vfx-screen');
       var glCanvas = document.getElementById('vfx-gl-canvas');
       var uiCanvas = document.getElementById('vfx-ui-canvas');
       var pulseBtn = document.getElementById('vfx-pulse-btn');
       if (!screenEl || !glCanvas || !uiCanvas) return;
 
-      var gl = glCanvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
       var ctx = uiCanvas.getContext('2d');
       if (!ctx) return;
 
-      var glProgram = null;
-      var glLocs = {};
-      var glVao = null;
+      var vsSrc = [
+        '#version 300 es',
+        'in vec2 aPos;',
+        'out vec2 vUv;',
+        'void main() {',
+        '  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);',
+        '  vUv = vec2(aPos.x, 1.0 - aPos.y);',
+        '}'
+      ].join('\n');
 
-      if (gl) {
-        var vsSrc = [
-          '#version 300 es',
-          'in vec2 aPos;',
-          'out vec2 vUv;',
-          'void main() {',
-          '  gl_Position = vec4(aPos * 2.0 - 1.0, 0.0, 1.0);',
-          '  vUv = vec2(aPos.x, 1.0 - aPos.y);',
-          '}'
-        ].join('\n');
+      var fsSrc = [
+        '#version 300 es',
+        'precision highp float;',
+        'in vec2 vUv;',
+        'uniform vec2 uViewport;',
+        'uniform float uScrollPhase;',
+        'uniform float uScrollEnergy;',
+        'uniform float uScrollDir;',
+        'uniform float uFocusY;',
+        'uniform float uNotifHeat;',
+        'uniform vec3 uAccent;',
+        'uniform vec2 uLaunchOrigin;',
+        'uniform float uLaunchProgress;',
+        'uniform float uMotionStyle;',
+        'out vec4 fragColor;',
+        'vec3 hueShift(vec3 col, float angle) {',
+        '  vec3 k = vec3(0.57735027);',
+        '  float cosA = cos(angle);',
+        '  return col * cosA + cross(k, col) * sin(angle) + k * dot(k, col) * (1.0 - cosA);',
+        '}',
+        'void main() {',
+        '  float aspect = uViewport.x / max(uViewport.y, 1.0);',
+        '  vec2 p = vec2((vUv.x - 0.5) * aspect, vUv.y - uFocusY);',
+        '  float energy = clamp(uScrollEnergy, 0.0, 1.0);',
+        '  float heat = clamp(uNotifHeat, 0.0, 1.0);',
+        '  float neb1 = exp(-((vUv.x - 0.72) * (vUv.x - 0.72) * 2.4 + (vUv.y - 0.28) * (vUv.y - 0.28) * 1.8));',
+        '  float neb2 = exp(-((vUv.x - 0.22) * (vUv.x - 0.22) * 2.2 + (vUv.y - 0.74) * (vUv.y - 0.74) * 1.9));',
+        '  vec3 bg = vec3(0.036, 0.035, 0.032) + uAccent * (0.055 * neb1) + vec3(0.030, 0.034, 0.046) * neb2;',
+        '  vec3 accentGlow = mix(uAccent, vec3(1.0), 0.34 + 0.24 * heat);',
+        '  vec3 accentHot = mix(uAccent, vec3(1.0), 0.68);',
+        '  vec3 accentTwin = clamp(hueShift(uAccent, 0.85), 0.0, 1.0);',
+        '  vec3 accentTri = clamp(hueShift(uAccent, -0.75), 0.0, 1.0);',
+        '  float dy = vUv.y - uFocusY;',
+        '  float focusBand = exp(-(dy * dy) / 0.048);',
+        '  vec3 glow = accentGlow * focusBand * (0.045 + 0.18 * energy);',
+        '  if (energy > 0.001) {',
+        '    int style = int(uMotionStyle + 0.5);',
+        '    if (style == 1) {',
+        '      float phase = uScrollPhase * 5.2 + uScrollDir * 0.8;',
+        '      float cur1 = 0.12 * sin(p.x * 5.8 + phase) + 0.05 * cos(p.x * 11.0 - phase * 0.7);',
+        '      float cur2 = -0.09 + 0.10 * sin(p.x * 4.4 - phase * 1.15 + 1.3);',
+        '      float cur3 = 0.08 + 0.09 * cos(p.x * 7.2 + phase * 0.9 - 0.8);',
+        '      float r1 = exp(-abs(p.y - cur1) / 0.055);',
+        '      float r2 = exp(-abs(p.y - cur2) / 0.075);',
+        '      float r3 = exp(-abs(p.y - cur3) / 0.045);',
+        '      float shimmer = 0.65 + 0.35 * sin(p.x * 42.0 + phase * 2.4 + p.y * 6.0);',
+        '      vec3 aurora = uAccent * r1 * 0.62 + accentTwin * r2 * 0.50 + accentHot * r3 * 0.36;',
+        '      glow += aurora * shimmer * energy * 0.92;',
+        '    } else if (style == 2) {',
+        '      float r = length(p);',
+        '      float theta = (r > 0.001) ? atan(p.y, p.x) : 0.0;',
+        '      float twist = theta * 3.0 - log(r + 0.06) * 8.5 + uScrollPhase * 8.0 + uScrollDir * 1.8;',
+        '      float arm = pow(max(0.0, 0.5 + 0.5 * sin(twist)), 2.8);',
+        '      float fine = pow(max(0.0, 0.5 + 0.5 * cos(theta * 6.0 + log(r + 0.08) * 14.0 - uScrollPhase * 6.0)), 3.2);',
+        '      float haloRing = exp(-pow((r - 0.24) / 0.05, 2.0));',
+        '      float fade = exp(-r * 2.2);',
+        '      vec3 nebula = mix(uAccent, accentTwin, smoothstep(0.05, 0.42, r)) * arm * 0.78 + accentHot * fine * 0.38 + accentGlow * haloRing * 0.58;',
+        '      glow += nebula * fade * energy * 1.15;',
+        '    } else if (style == 3) {',
+        '      vec2 gp = p * (1.0 + 0.55 * dot(p, p));',
+        '      vec2 gridUv = vec2(gp.x * 7.5 + sin(uScrollPhase * 2.0) * 0.35, gp.y * 7.5 + uScrollPhase * 4.5);',
+        '      vec2 f = abs(fract(gridUv - 0.5) - 0.5);',
+        '      float lineX = exp(-f.x * 16.0);',
+        '      float lineY = exp(-f.y * 16.0);',
+        '      float nodes = exp(-(f.x * f.x + f.y * f.y) * 54.0);',
+        '      float scanY = sin(uScrollPhase * 6.5 + uScrollDir * 1.6) * 0.24;',
+        '      float scanBeam = exp(-pow((p.y - scanY) / 0.04, 2.0));',
+        '      float radialMask = exp(-length(p) * 1.45);',
+        '      vec3 prism = mix(uAccent, accentTri, 0.35) * (lineX + lineY) * 0.34 + accentHot * nodes * 0.75 + accentGlow * scanBeam * 0.42;',
+        '      glow += prism * radialMask * energy;',
+        '    } else if (style == 4) {',
+        '      float phase = uScrollPhase * 11.0 + uScrollDir * 1.5;',
+        '      float w1 = sin(length(p - vec2(-0.18, 0.0)) * 26.0 - phase);',
+        '      float w2 = sin(length(p - vec2(0.18, -0.14)) * 26.0 - phase * 1.08);',
+        '      float w3 = sin(length(p - vec2(0.06, 0.18)) * 26.0 - phase * 0.92);',
+        '      float crest = pow(abs(w1 + w2 + w3) / 3.0, 2.4);',
+        '      float centerRing = exp(-pow((length(p) - 0.19) / 0.038, 2.0));',
+        '      float env = exp(-length(p) * 1.55);',
+        '      vec3 rippleCol = mix(uAccent, accentTwin, smoothstep(0.2, 0.9, crest)) * crest * 0.85 + accentHot * centerRing * 0.55;',
+        '      glow += rippleCol * env * energy;',
+        '    } else {',
+        '      float flowPhase = uScrollPhase * 9.0 + uScrollDir * 1.4;',
+        '      float warp = 0.45 * sin(p.x * 5.2 + flowPhase * 0.55) + 0.25 * cos(p.y * 4.1 - flowPhase * 0.35);',
+        '      float wave1 = sin(p.y * 7.5 + flowPhase + warp);',
+        '      float wave2 = cos(p.y * 13.0 - flowPhase * 1.25 + p.x * 3.8 + warp * 1.35);',
+        '      float caustic = pow(max(0.0, 0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4)), 3.6);',
+        '      glow += mix(uAccent, accentGlow, 0.6) * caustic * energy * (0.28 + 0.58 * focusBand);',
+        '      float meridianDist = (vUv.x - 0.032) / 0.009;',
+        '      float meridianX = exp(-(meridianDist * meridianDist));',
+        '      float meridianFocus = exp(-(dy * dy) / 0.022);',
+        '      float meridianCoreDist = (vUv.x - 0.032) / 0.003;',
+        '      float meridianCore = exp(-(meridianCoreDist * meridianCoreDist)) * exp(-(dy * dy) / 0.008);',
+        '      vec3 meridianTint = mix(uAccent, accentHot, clamp(heat + energy * 0.3, 0.0, 1.0));',
+        '      glow += meridianTint * (meridianX * meridianFocus * 0.42 + meridianCore * 0.72) * energy;',
+        '      float ringDist = length(vec2(p.x + 0.16, p.y));',
+        '      float rings = sin(ringDist * 28.0 - uScrollPhase * 5.0);',
+        '      float arcMask = smoothstep(0.92, 0.995, rings) * exp(-ringDist * 1.6);',
+        '      glow += accentGlow * arcMask * energy * 0.20;',
+        '    }',
+        '  }',
+        '  float lp = clamp(uLaunchProgress, 0.0, 1.0);',
+        '  if (lp > 0.001) {',
+        '    float ld = length(vec2((vUv.x - uLaunchOrigin.x) * aspect, vUv.y - uLaunchOrigin.y));',
+        '    float ringR = lp * 1.18;',
+        '    float ring = exp(-pow((ld - ringR) / 0.045, 2.0)) * (1.0 - lp * 0.72);',
+        '    float ring2 = exp(-pow((ld - ringR * 0.65) / 0.030, 2.0)) * (1.0 - lp);',
+        '    float flare = exp(-(ld * ld) / 0.016) * sin(lp * 3.14159);',
+        '    float launchBoost = ring * 0.85 + ring2 * 0.50 + flare * 0.95;',
+        '    glow += accentHot * launchBoost;',
+        '  }',
+        '  vec3 outRgb = clamp(bg + glow * 0.85, vec3(0.0), vec3(1.0));',
+        '  fragColor = vec4(outRgb, 1.0);',
+        '}'
+      ].join('\n');
 
-        var fsSrc = [
-          '#version 300 es',
-          'precision highp float;',
-          'in vec2 vUv;',
-          'uniform vec2 uViewport;',
-          'uniform float uScrollPhase;',
-          'uniform float uScrollEnergy;',
-          'uniform float uScrollDir;',
-          'uniform float uFocusY;',
-          'uniform float uNotifHeat;',
-          'uniform vec3 uAccent;',
-          'out vec4 fragColor;',
-          'void main() {',
-          '  float aspect = uViewport.x / max(uViewport.y, 1.0);',
-          '  vec2 p = vec2((vUv.x - 0.5) * aspect, vUv.y - uFocusY);',
-          '  float energy = clamp(uScrollEnergy, 0.0, 1.0);',
-          '  float heat = clamp(uNotifHeat, 0.0, 1.0);',
-          '  float neb1 = exp(-((vUv.x - 0.72) * (vUv.x - 0.72) * 2.4 + (vUv.y - 0.28) * (vUv.y - 0.28) * 1.8));',
-          '  float neb2 = exp(-((vUv.x - 0.22) * (vUv.x - 0.22) * 2.2 + (vUv.y - 0.74) * (vUv.y - 0.74) * 1.9));',
-          '  vec3 bg = vec3(0.042, 0.040, 0.036) + vec3(0.08, 0.06, 0.035) * neb1 + vec3(0.038, 0.042, 0.055) * neb2;',
-          '  float dy = vUv.y - uFocusY;',
-          '  float focusBand = exp(-(dy * dy) / 0.048);',
-          '  vec3 warmGold = mix(uAccent, vec3(0.99, 0.86, 0.62), 0.42 + 0.38 * heat);',
-          '  vec3 glow = warmGold * focusBand * (0.045 + 0.26 * energy);',
-          '  float flowPhase = uScrollPhase * 9.0 + uScrollDir * 1.4;',
-          '  float warp = 0.45 * sin(p.x * 5.2 + flowPhase * 0.55) + 0.25 * cos(p.y * 4.1 - flowPhase * 0.35);',
-          '  float wave1 = sin(p.y * 7.5 + flowPhase + warp);',
-          '  float wave2 = cos(p.y * 13.0 - flowPhase * 1.25 + p.x * 3.8 + warp * 1.35);',
-          '  float caustic = pow(max(0.0, 0.5 + 0.5 * (wave1 * 0.6 + wave2 * 0.4)), 3.6);',
-          '  glow += mix(uAccent, warmGold, 0.6) * caustic * energy * (0.30 + 0.60 * focusBand);',
-          '  float meridianDist = (vUv.x - 0.032) / 0.009;',
-          '  float meridianX = exp(-(meridianDist * meridianDist));',
-          '  float meridianFocus = exp(-(dy * dy) / 0.022);',
-          '  float meridianCoreDist = (vUv.x - 0.032) / 0.003;',
-          '  float meridianCore = exp(-(meridianCoreDist * meridianCoreDist)) * exp(-(dy * dy) / 0.008);',
-          '  vec3 meridianTint = mix(uAccent, vec3(1.0, 0.90, 0.68), clamp(heat + energy * 0.3, 0.0, 1.0));',
-          '  glow += meridianTint * (meridianX * meridianFocus * 0.45 + meridianCore * 0.78) * energy;',
-          '  float ringDist = length(vec2(p.x + 0.16, p.y));',
-          '  float rings = sin(ringDist * 28.0 - uScrollPhase * 5.0);',
-          '  float arcMask = smoothstep(0.92, 0.995, rings) * exp(-ringDist * 1.6);',
-          '  glow += warmGold * arcMask * energy * 0.22;',
-          '  vec3 outRgb = clamp(bg + glow * 0.85, vec3(0.0), vec3(1.0));',
-          '  fragColor = vec4(outRgb, 1.0);',
-          '}'
-        ].join('\n');
-
+      function createKineticPipeline(canvas) {
+        var ctxGl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
+        if (!ctxGl) return null;
         function compile(type, src) {
-          var s = gl.createShader(type);
-          gl.shaderSource(s, src);
-          gl.compileShader(s);
-          if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) return null;
+          var s = ctxGl.createShader(type);
+          ctxGl.shaderSource(s, src);
+          ctxGl.compileShader(s);
+          if (!ctxGl.getShaderParameter(s, ctxGl.COMPILE_STATUS)) return null;
           return s;
         }
-
-        var vs = compile(gl.VERTEX_SHADER, vsSrc);
-        var fs = compile(gl.FRAGMENT_SHADER, fsSrc);
-        if (vs && fs) {
-          glProgram = gl.createProgram();
-          gl.attachShader(glProgram, vs);
-          gl.attachShader(glProgram, fs);
-          gl.linkProgram(glProgram);
-          if (gl.getProgramParameter(glProgram, gl.LINK_STATUS)) {
-            glLocs = {
-              viewport: gl.getUniformLocation(glProgram, 'uViewport'),
-              scrollPhase: gl.getUniformLocation(glProgram, 'uScrollPhase'),
-              scrollEnergy: gl.getUniformLocation(glProgram, 'uScrollEnergy'),
-              scrollDir: gl.getUniformLocation(glProgram, 'uScrollDir'),
-              focusY: gl.getUniformLocation(glProgram, 'uFocusY'),
-              notifHeat: gl.getUniformLocation(glProgram, 'uNotifHeat'),
-              accent: gl.getUniformLocation(glProgram, 'uAccent')
-            };
-            glVao = gl.createVertexArray();
-            gl.bindVertexArray(glVao);
-            var vbo = gl.createBuffer();
-            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-            var aPos = gl.getAttribLocation(glProgram, 'aPos');
-            gl.enableVertexAttribArray(aPos);
-            gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
-            gl.bindVertexArray(null);
-          } else {
-            glProgram = null;
+        var vs = compile(ctxGl.VERTEX_SHADER, vsSrc);
+        var fs = compile(ctxGl.FRAGMENT_SHADER, fsSrc);
+        if (!vs || !fs) return null;
+        var prog = ctxGl.createProgram();
+        ctxGl.attachShader(prog, vs);
+        ctxGl.attachShader(prog, fs);
+        ctxGl.linkProgram(prog);
+        if (!ctxGl.getProgramParameter(prog, ctxGl.LINK_STATUS)) return null;
+        var vao = ctxGl.createVertexArray();
+        ctxGl.bindVertexArray(vao);
+        var vbo = ctxGl.createBuffer();
+        ctxGl.bindBuffer(ctxGl.ARRAY_BUFFER, vbo);
+        ctxGl.bufferData(ctxGl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), ctxGl.STATIC_DRAW);
+        var aPos = ctxGl.getAttribLocation(prog, 'aPos');
+        ctxGl.enableVertexAttribArray(aPos);
+        ctxGl.vertexAttribPointer(aPos, 2, ctxGl.FLOAT, false, 0, 0);
+        ctxGl.bindVertexArray(null);
+        return {
+          gl: ctxGl,
+          program: prog,
+          vao: vao,
+          locs: {
+            viewport: ctxGl.getUniformLocation(prog, 'uViewport'),
+            scrollPhase: ctxGl.getUniformLocation(prog, 'uScrollPhase'),
+            scrollEnergy: ctxGl.getUniformLocation(prog, 'uScrollEnergy'),
+            scrollDir: ctxGl.getUniformLocation(prog, 'uScrollDir'),
+            focusY: ctxGl.getUniformLocation(prog, 'uFocusY'),
+            notifHeat: ctxGl.getUniformLocation(prog, 'uNotifHeat'),
+            accent: ctxGl.getUniformLocation(prog, 'uAccent'),
+            launchOrigin: ctxGl.getUniformLocation(prog, 'uLaunchOrigin'),
+            launchProgress: ctxGl.getUniformLocation(prog, 'uLaunchProgress'),
+            motionStyle: ctxGl.getUniformLocation(prog, 'uMotionStyle')
           }
-        }
+        };
       }
+
+      function drawKineticPipeline(pipe, w, h, params) {
+        var g = pipe.gl;
+        g.viewport(0, 0, w, h);
+        g.useProgram(pipe.program);
+        g.uniform2f(pipe.locs.viewport, w, h);
+        g.uniform1f(pipe.locs.scrollPhase, params.phase);
+        g.uniform1f(pipe.locs.scrollEnergy, params.energy);
+        g.uniform1f(pipe.locs.scrollDir, params.dir);
+        g.uniform1f(pipe.locs.focusY, params.focusY);
+        g.uniform1f(pipe.locs.notifHeat, params.heat);
+        g.uniform3f(pipe.locs.accent, params.accent[0], params.accent[1], params.accent[2]);
+        g.uniform2f(pipe.locs.launchOrigin, params.launchOriginX, params.launchOriginY);
+        g.uniform1f(pipe.locs.launchProgress, params.launchProgress);
+        g.uniform1f(pipe.locs.motionStyle, params.style);
+        g.bindVertexArray(pipe.vao);
+        g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+        g.bindVertexArray(null);
+      }
+
+      var heroPipe = createKineticPipeline(glCanvas);
+
+      // Shared accent color helpers (matching ThemePalette.darkGlass)
+      function hexToRgb255(hex) {
+        var clean = String(hex || '#E2B475').replace('#', '');
+        if (clean.length === 3) clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+        var n = parseInt(clean, 16);
+        if (isNaN(n)) return [226, 180, 117];
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+      function rgb255ToHex(r, g, b) {
+        function h(v) {
+          var s = Math.max(0, Math.min(255, Math.round(v))).toString(16);
+          return s.length < 2 ? '0' + s : s;
+        }
+        return '#' + h(r) + h(g) + h(b);
+      }
+      function rgbaStr(rgb255, a) {
+        return 'rgba(' + rgb255[0] + ', ' + rgb255[1] + ', ' + rgb255[2] + ', ' + a + ')';
+      }
+
+      var accentHex = '#E2B475';
+      var accentRgb255 = hexToRgb255(accentHex);
+      var accentRgb = [accentRgb255[0] / 255, accentRgb255[1] / 255, accentRgb255[2] / 255];
+      var accentBright255 = [
+        Math.round(accentRgb255[0] * 0.55 + 255 * 0.45),
+        Math.round(accentRgb255[1] * 0.55 + 255 * 0.45),
+        Math.round(accentRgb255[2] * 0.55 + 255 * 0.45)
+      ];
+      var accentBrightHex = rgb255ToHex(accentBright255[0], accentBright255[1], accentBright255[2]);
 
       // Critically damped spring matching Spring1D.kt
       function makeSpring(val, stiffness, damping, eps) {
@@ -1344,9 +1814,13 @@
       var VW = 272;
       var VH = 589;
       var MAX_SCROLL = 185;
+      var LAUNCH_DUR = 0.42;
+      var activeMotionStyle = 0;
       var scrollY = 0;
       var scrollVel = 0;
       var isDragging = false;
+      var pointerMoved = false;
+      var downVirtual = { x: 0, y: 0 };
       var isWaveActive = false;
       var activeWaveChar = null;
       var lastPointerY = 0;
@@ -1356,10 +1830,16 @@
       var heatSpring = makeSpring(0, 160, 0.94, 0.003);
       var waveSpring = makeSpring(0, 580, 0.88, 0.003);
       var waveYSpring = makeSpring(220, 820, 0.92, 0.5);
-      var pulsePhase = 0; // > 0 runs smooth demo sweep
+      var pulsePhase = 0;
+      var launchElapsed = 0;
+      var launchProgress = 0;
+      var launchAppIdx = -1;
+      var launchOriginX = 0.14;
+      var launchOriginY = 0.28;
       var rafId = null;
       var lastTime = 0;
       var isIdleNow = true;
+      var rowHitBoxes = [];
 
       var favApps = [
         { name: 'Phone', glyph: 'P', col: '#195742', notif: null },
@@ -1369,7 +1849,7 @@
         { name: 'Calendar', glyph: '17', col: '#24472E', notif: ['Design Sync · 15m', 'GLES 3.0 kinetic field review'] }
       ];
       var otherNotifs = [
-        ['Signal · Alex Rivera · 3m', 'Just installed b17 — kinetic lens feels alive'],
+        ['Signal · Alex Rivera · 3m', 'Just installed b21 — Aurora Ribbons looks wild'],
         ['Spotify · Now Playing · now', 'Nocturne in E-flat Major — Vinyl Mix'],
         ['Slack · #graphics · 12m', 'Anisotropic rim highlight merged']
       ];
@@ -1409,6 +1889,30 @@
         c.lineTo(x, y + rr);
         c.quadraticCurveTo(x, y, x + rr, y);
         c.closePath();
+      }
+
+      function drawCameraIcon(c, x, y, size) {
+        var cx = x + size * 0.5;
+        var cy = y + size * 0.5;
+        c.save();
+        c.beginPath();
+        c.arc(cx, cy, size * 0.5, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(24, 22, 19, 0.80)';
+        c.fill();
+        roundRectPath(c, cx - size * 0.24, cy - size * 0.14, size * 0.48, size * 0.31, 2.2);
+        c.fillStyle = 'rgba(185, 178, 165, 0.90)';
+        c.fill();
+        roundRectPath(c, cx - size * 0.10, cy - size * 0.22, size * 0.20, size * 0.10, 1.4);
+        c.fill();
+        c.beginPath();
+        c.arc(cx, cy + size * 0.015, size * 0.10, 0, Math.PI * 2);
+        c.fillStyle = '#141311';
+        c.fill();
+        c.beginPath();
+        c.arc(cx, cy + size * 0.015, size * 0.048, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(185, 178, 165, 0.90)';
+        c.fill();
+        c.restore();
       }
 
       function drawPadlockIcon(c, x, y, size) {
@@ -1456,7 +1960,7 @@
           if (i === 0) c.moveTo(px, py); else c.lineTo(px, py);
         }
         c.closePath();
-        c.fillStyle = '#E2B475';
+        c.fillStyle = accentHex;
         c.fill();
         c.beginPath();
         c.arc(0, 0, size * 0.10, 0, Math.PI * 2);
@@ -1473,26 +1977,27 @@
         var scaleY = ch / VH;
         var energy = Math.max(0, Math.min(1, energySpring.v));
         var phase = scrollY / VH;
+        var lp = launchProgress;
 
-        if (gl && glProgram) {
-          gl.viewport(0, 0, cw, ch);
-          gl.useProgram(glProgram);
-          gl.uniform2f(glLocs.viewport, cw, ch);
-          gl.uniform1f(glLocs.scrollPhase, phase);
-          gl.uniform1f(glLocs.scrollEnergy, energy);
-          gl.uniform1f(glLocs.scrollDir, dirSpring.v);
-          gl.uniform1f(glLocs.focusY, focusSpring.v);
-          gl.uniform1f(glLocs.notifHeat, heatSpring.v);
-          gl.uniform3f(glLocs.accent, 0.89, 0.71, 0.46);
-          gl.bindVertexArray(glVao);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          gl.bindVertexArray(null);
+        if (heroPipe) {
+          drawKineticPipeline(heroPipe, cw, ch, {
+            phase: phase,
+            energy: energy,
+            dir: dirSpring.v,
+            focusY: focusSpring.v,
+            heat: heatSpring.v,
+            accent: accentRgb,
+            launchOriginX: launchOriginX,
+            launchOriginY: launchOriginY,
+            launchProgress: lp,
+            style: activeMotionStyle
+          });
         }
 
         ctx.setTransform(scaleX, 0, 0, scaleY, 0, 0);
         ctx.clearRect(0, 0, VW, VH);
 
-        if (!glProgram) {
+        if (!heroPipe) {
           var grad = ctx.createLinearGradient(0, 0, 0, VH);
           grad.addColorStop(0, '#0C0B0A');
           grad.addColorStop(1, '#14120F');
@@ -1500,9 +2005,13 @@
           ctx.fillRect(0, 0, VW, VH);
         }
 
-        // Top header clock + vertical brass bar
+        var uiDim = lp > 0.001 ? Math.max(0.25, 1 - lp * 0.72) : 1;
+
+        // Top header clock + vertical accent bar
         var headerTop = 32;
-        ctx.fillStyle = 'rgba(226, 180, 117, 0.9)';
+        ctx.save();
+        ctx.globalAlpha = uiDim;
+        ctx.fillStyle = rgbaStr(accentRgb255, 0.92);
         roundRectPath(ctx, 13, headerTop + 3, 2.2, 46, 1.1);
         ctx.fill();
 
@@ -1516,22 +2025,24 @@
         // Live FPS telemetry pill
         var pillW = 90;
         var pillH = 16;
-        var pillX = (VW - pillW) * 0.5 + 14;
+        var pillX = (VW - pillW) * 0.5 - 6;
         var pillY = 12;
         roundRectPath(ctx, pillX, pillY, pillW, pillH, pillH * 0.5);
         ctx.fillStyle = 'rgba(24, 22, 19, 0.88)';
         ctx.fill();
-        ctx.strokeStyle = moving ? 'rgba(226, 180, 117, 0.85)' : 'rgba(245, 242, 235, 0.16)';
+        ctx.strokeStyle = moving ? rgbaStr(accentRgb255, 0.88) : 'rgba(245, 242, 235, 0.16)';
         ctx.lineWidth = 1;
         ctx.stroke();
-        ctx.fillStyle = moving ? '#E2B475' : '#8A8479';
+        ctx.fillStyle = moving ? accentBrightHex : '#8A8479';
         ctx.font = '600 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(moving ? '120 FPS · ACTIVE' : '0 FPS · IDLE', pillX + pillW * 0.5, pillY + 10.5);
         ctx.textAlign = 'left';
 
-        // Compact top-right SDF padlock icon
+        // Camera icon beside Lock icon (matching layout spacing)
+        drawCameraIcon(ctx, VW - 72, headerTop + 1, 22);
         drawPadlockIcon(ctx, VW - 36, headerTop + 1, 22);
+        ctx.restore();
 
         // List viewport
         var listTop = 94;
@@ -1539,7 +2050,7 @@
         var listH = listBot - listTop;
         var focusY = listTop + listH * focusSpring.v;
         var rowH = 42;
-        var inlineH = 34;
+        var inlineH = 38;
         var iconS = 30;
         var rowLeft = 12;
         var rowW = VW - 48;
@@ -1549,8 +2060,10 @@
         ctx.rect(0, listTop - 4, VW, listH + 8);
         ctx.clip();
 
+        rowHitBoxes = [];
         var cy = listTop - scrollY;
-        favApps.forEach(function (app) {
+        favApps.forEach(function (app, idx) {
+          var isLaunched = (idx === launchAppIdx && lp > 0.001);
           var rowAlpha = 1;
           if (cy + rowH < listTop + 14) rowAlpha = Math.max(0, (cy + rowH - listTop) / 14);
           if (cy > listBot - 16) rowAlpha = Math.max(0, (listBot - cy) / 16);
@@ -1558,32 +2071,48 @@
             var rcy = cy + rowH * 0.5;
             var lw = focalWeight(rcy, focusY, listH);
             var lscale = 1 + (0.085 * lw - 0.035 * (1 - lw)) * energy;
+            var popScale = isLaunched ? (1 + 0.42 * Math.sin(lp * Math.PI)) : 1;
             var dshift = 7.5 * lw * energy;
+            var si = iconS * lscale * popScale;
+            var ix = rowLeft + 4 + dshift + (iconS - si) * 0.5;
+            var iy = cy + (rowH - si) * 0.5;
+            var icx = ix + si * 0.5;
+            var icy = iy + si * 0.5;
+            rowHitBoxes.push({ idx: idx, top: cy, bottom: cy + rowH, cx: icx, cy: icy });
+
             ctx.save();
-            ctx.globalAlpha = rowAlpha;
-            if (energy > 0.04 && lw > 0.35) {
+            ctx.globalAlpha = rowAlpha * (isLaunched ? 1 : uiDim);
+            if (!isLaunched && energy > 0.04 && lw > 0.35) {
               var th = 14 * (0.65 + 0.35 * lw);
-              ctx.fillStyle = 'rgba(226, 180, 117, ' + (energy * lw).toFixed(3) + ')';
+              ctx.fillStyle = rgbaStr(accentRgb255, energy * lw);
               roundRectPath(ctx, rowLeft - 4 + dshift * 0.35, rcy - th * 0.5, 2, th, 1);
               ctx.fill();
             }
-            var si = iconS * lscale;
-            var ix = rowLeft + 4 + dshift + (iconS - si) * 0.5;
-            var iy = cy + (rowH - si) * 0.5;
-            roundRectPath(ctx, ix, iy, si, si, si * 0.27);
+
+            if (isLaunched) {
+              var haloR = si * (0.58 + lp * 0.35);
+              ctx.beginPath();
+              ctx.arc(icx, icy, haloR, 0, Math.PI * 2);
+              ctx.strokeStyle = accentBrightHex;
+              ctx.globalAlpha = rowAlpha * Math.max(0, 1 - lp * 0.85);
+              ctx.lineWidth = 2;
+              ctx.stroke();
+              ctx.globalAlpha = rowAlpha;
+            }
+
+            // Circle default app icon
+            ctx.beginPath();
+            ctx.arc(icx, icy, si * 0.5, 0, Math.PI * 2);
             ctx.fillStyle = app.col;
             ctx.fill();
-            ctx.strokeStyle = 'rgba(245, 242, 235, 0.20)';
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
 
             ctx.fillStyle = '#F5F2EB';
-            ctx.font = '600 ' + (si * 0.44).toFixed(1) + 'px Inter, sans-serif';
+            ctx.font = '600 ' + (si * 0.42).toFixed(1) + 'px Inter, sans-serif';
             ctx.textAlign = 'center';
-            ctx.fillText(app.glyph, ix + si * 0.5, iy + si * 0.65);
+            ctx.fillText(app.glyph, icx, icy + si * 0.15);
             ctx.textAlign = 'left';
 
-            ctx.font = '400 12px Inter, sans-serif';
+            ctx.font = '500 12px Inter, sans-serif';
             ctx.fillText(app.name, rowLeft + 44 + dshift, cy + rowH * 0.59);
             ctx.restore();
           }
@@ -1596,91 +2125,105 @@
             if (nAlpha > 0.02) {
               var ccy = cy + inlineH * 0.5;
               var lw2 = focalWeight(ccy, focusY, listH);
-              var cscale = 1 + (0.065 * lw2 - 0.025 * (1 - lw2)) * energy;
+              var cscale = 1 + (0.14 * lw2 - 0.04 * (1 - lw2)) * energy;
               var dshift2 = 9 * lw2 * energy;
-              var bw = rowW - 46;
+              var bw = rowW - 44;
               var bh = inlineH - 4;
               var sw = bw * cscale;
               var sh = bh * cscale;
-              var nx = rowLeft + 40 + dshift2 - (sw - bw) * 0.15;
+              var nx = rowLeft + 40 + dshift2 - (sw - bw) * 0.12;
               var ny = cy + 2 - (sh - bh) * 0.5;
               ctx.save();
-              ctx.globalAlpha = nAlpha;
-              roundRectPath(ctx, nx, ny, sw, sh, 8);
-              var gSpec = ctx.createLinearGradient(nx, ny, nx, ny + sh);
-              gSpec.addColorStop(0, 'rgba(32, 30, 26, 0.90)');
-              gSpec.addColorStop(1, 'rgba(20, 19, 16, 0.86)');
-              ctx.fillStyle = gSpec;
-              ctx.fill();
-              ctx.strokeStyle = (lw2 * energy > 0.42) ? 'rgba(226, 180, 117, 0.65)' : 'rgba(245, 242, 235, 0.16)';
-              ctx.lineWidth = 0.9;
-              ctx.stroke();
-
-              roundRectPath(ctx, nx + 4.5, ny + 5, 2, sh - 10, 1);
-              ctx.fillStyle = '#E2B475';
+              ctx.globalAlpha = nAlpha * uiDim;
+              if (energy > 0.04 && lw2 > 0.25) {
+                roundRectPath(ctx, nx, ny, sw, sh, 10);
+                var gSpec = ctx.createLinearGradient(nx, ny, nx, ny + sh);
+                gSpec.addColorStop(0, 'rgba(34, 32, 28, 0.72)');
+                gSpec.addColorStop(1, 'rgba(20, 19, 17, 0.48)');
+                ctx.fillStyle = gSpec;
+                ctx.fill();
+              }
+              roundRectPath(ctx, nx + 4, ny + 6, 2, sh - 12, 1);
+              ctx.fillStyle = accentHex;
               ctx.fill();
 
               ctx.fillStyle = '#F5F2EB';
-              ctx.font = '600 9.5px Inter, sans-serif';
-              ctx.fillText(app.notif[0], nx + 10.5, ny + 12.5);
-              ctx.fillStyle = '#B9B2A5';
-              ctx.font = '400 8.5px Inter, sans-serif';
-              ctx.fillText(app.notif[1], nx + 10.5, ny + 23.5);
+              ctx.font = '600 9.6px Inter, sans-serif';
+              ctx.fillText(app.notif[0], nx + 11, ny + 14);
+              ctx.fillStyle = '#D6D1C6';
+              ctx.font = '400 8.8px Inter, sans-serif';
+              ctx.fillText(app.notif[1], nx + 11, ny + 26);
               ctx.restore();
             }
             cy += inlineH;
           }
         });
 
-        // NOTIFICATIONS section below Favorites
-        if (cy + 20 > listTop && cy < listBot) {
-          ctx.fillStyle = '#E2B475';
+        // NOTIFICATIONS section below Favorites + Clear all pill
+        if (cy + 24 > listTop && cy < listBot) {
+          ctx.save();
+          ctx.globalAlpha = uiDim;
+          ctx.fillStyle = accentHex;
           ctx.beginPath();
-          ctx.arc(15, cy + 10, 1.8, 0, Math.PI * 2);
+          ctx.arc(15, cy + 12, 1.8, 0, Math.PI * 2);
           ctx.fill();
           ctx.fillStyle = '#7C766C';
           ctx.font = '600 8px "JetBrains Mono", monospace';
-          ctx.fillText('NOTIFICATIONS', 21, cy + 13);
+          ctx.fillText('NOTIFICATIONS', 21, cy + 14.5);
+
+          var clrW = 48;
+          var clrH = 16;
+          var clrX = VW - 42 - clrW;
+          var clrY = cy + 4;
+          roundRectPath(ctx, clrX, clrY, clrW, clrH, clrH * 0.5);
+          ctx.fillStyle = 'rgba(24, 22, 19, 0.88)';
+          ctx.fill();
+          ctx.strokeStyle = rgbaStr(accentRgb255, 0.45);
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+          ctx.fillStyle = accentHex;
+          ctx.font = '600 7.6px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Clear all', clrX + clrW * 0.5, clrY + 10.5);
+          ctx.textAlign = 'left';
+          ctx.restore();
         }
-        cy += 20;
+        cy += 24;
 
         otherNotifs.forEach(function (pair) {
-          var chCard = 46;
+          var chCard = 48;
           var nAlpha = 1;
           if (cy + chCard < listTop + 14) nAlpha = Math.max(0, (cy + chCard - listTop) / 14);
           if (cy > listBot - 16) nAlpha = Math.max(0, (listBot - cy) / 16);
           if (nAlpha > 0.02) {
             var ccy = cy + chCard * 0.5;
             var lw3 = focalWeight(ccy, focusY, listH);
-            var cscale3 = 1 + (0.07 * lw3 - 0.03 * (1 - lw3)) * energy;
+            var cscale3 = 1 + (0.14 * lw3 - 0.04 * (1 - lw3)) * energy;
             var dshift3 = 9 * lw3 * energy;
             var bw3 = VW - 56;
-            var bh3 = chCard - 4;
+            var bh3 = chCard - 5;
             var cw3 = bw3 * cscale3;
             var ch3 = bh3 * cscale3;
-            var cx3 = 14 + dshift3 - (cw3 - bw3) * 0.15;
-            var cy3 = cy - (ch3 - bh3) * 0.5;
+            var cx3 = 14 + dshift3 - (cw3 - bw3) * 0.12;
+            var cy3 = cy + 1 - (ch3 - bh3) * 0.5;
             ctx.save();
-            ctx.globalAlpha = nAlpha;
-            roundRectPath(ctx, cx3, cy3, cw3, ch3, 10);
+            ctx.globalAlpha = nAlpha * uiDim;
+            roundRectPath(ctx, cx3, cy3, cw3, ch3, 12);
             var gSpec3 = ctx.createLinearGradient(cx3, cy3, cx3, cy3 + ch3);
-            gSpec3.addColorStop(0, 'rgba(32, 30, 26, 0.90)');
-            gSpec3.addColorStop(1, 'rgba(20, 19, 16, 0.86)');
+            gSpec3.addColorStop(0, 'rgba(34, 32, 28, 0.86)');
+            gSpec3.addColorStop(1, 'rgba(20, 19, 17, 0.78)');
             ctx.fillStyle = gSpec3;
             ctx.fill();
-            ctx.strokeStyle = (lw3 * energy > 0.42) ? 'rgba(226, 180, 117, 0.70)' : 'rgba(245, 242, 235, 0.16)';
-            ctx.lineWidth = 0.9;
-            ctx.stroke();
 
             roundRectPath(ctx, cx3 + 5, cy3 + 7, 2, ch3 - 14, 1);
-            ctx.fillStyle = '#E2B475';
+            ctx.fillStyle = accentHex;
             ctx.fill();
 
-            ctx.fillStyle = '#E2B475';
-            ctx.font = '600 9.5px Inter, sans-serif';
+            ctx.fillStyle = accentHex;
+            ctx.font = '600 9.4px Inter, sans-serif';
             ctx.fillText(pair[0], cx3 + 12, cy3 + 16);
-            ctx.fillStyle = '#B9B2A5';
-            ctx.font = '400 9.2px Inter, sans-serif';
+            ctx.fillStyle = '#D6D1C6';
+            ctx.font = '400 9px Inter, sans-serif';
             ctx.fillText(pair[1], cx3 + 12, cy3 + 30);
             ctx.restore();
           }
@@ -1693,15 +2236,17 @@
         var reveal = Math.max(0, Math.min(1, (scrollY - 12) / 36));
         if (reveal > 0.02) {
           var gearBaseY = VH - 27 + (1 - reveal) * 12;
-          drawGearIcon(ctx, 26, gearBaseY, 26 * (0.75 + 0.25 * reveal), reveal * 0.9, reveal);
+          drawGearIcon(ctx, 26, gearBaseY, 26 * (0.75 + 0.25 * reveal), reveal * 0.9, reveal * uiDim);
         }
 
-        // Right-edge Alphabet Wave rail
-        var railW = 22;
-        var railX = VW - 27;
+        // Right-edge Bright White Enlarged Alphabet Wave rail
+        var railW = 24;
+        var railX = VW - 28;
         var railTop = 82;
         var railH = VH - 98;
         var step = railH / waveSyms.length;
+        ctx.save();
+        ctx.globalAlpha = uiDim;
         roundRectPath(ctx, railX, railTop - 6, railW, railH + 12, 8);
         ctx.fillStyle = 'rgba(20, 19, 17, 0.86)';
         ctx.fill();
@@ -1718,13 +2263,14 @@
             var dist = itemCY - waveYSpring.v;
             peak = waveSpring.v * Math.exp(-(dist * dist) / (2 * 40 * 40));
           }
-          var shift = -27 * peak;
+          var shift = -28 * peak;
           var isAct = activeWaveChar === chSym || (!activeWaveChar && chSym === '★');
-          ctx.fillStyle = (isAct || peak > 0.35) ? '#E2B475' : '#F5F2EB';
-          ctx.font = '700 ' + (8.5 + 4 * peak).toFixed(1) + 'px Inter, sans-serif';
-          ctx.fillText(chSym, railX + railW * 0.5 + shift, itemCY + 3);
+          ctx.fillStyle = (isAct || peak > 0.35) ? accentBrightHex : '#FFFFFF';
+          ctx.font = '700 ' + (9.2 + 5 * peak).toFixed(1) + 'px Inter, sans-serif';
+          ctx.fillText(chSym, railX + railW * 0.5 + shift, itemCY + 3.2);
         }
         ctx.textAlign = 'left';
+        ctx.restore();
 
         // Floating wave bubble
         if (activeWaveChar && waveSpring.v > 0.05) {
@@ -1736,10 +2282,10 @@
           roundRectPath(ctx, bX, bY, bSize, bSize, 11);
           ctx.fillStyle = 'rgba(22, 21, 18, 0.96)';
           ctx.fill();
-          ctx.strokeStyle = '#E2B475';
+          ctx.strokeStyle = accentBrightHex;
           ctx.lineWidth = 1.2;
           ctx.stroke();
-          ctx.fillStyle = '#E2B475';
+          ctx.fillStyle = accentBrightHex;
           ctx.font = '700 18px Inter, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(activeWaveChar, bX + bSize * 0.5, bY + 27);
@@ -1754,12 +2300,25 @@
         lastTime = now;
         var moving = false;
 
+        if (launchAppIdx >= 0) {
+          launchElapsed += dt;
+          var rawT = Math.min(1, launchElapsed / LAUNCH_DUR);
+          launchProgress = 1 - (1 - rawT) * (1 - rawT);
+          if (launchElapsed >= LAUNCH_DUR) {
+            launchAppIdx = -1;
+            launchElapsed = 0;
+            launchProgress = 0;
+          } else {
+            moving = true;
+          }
+        }
+
         if (pulsePhase > 0) {
-          pulsePhase += dt * 0.72;
+          pulsePhase += dt * 0.62;
           var t = Math.min(1, pulsePhase - 0.0001);
           var sweep = Math.sin(t * Math.PI);
           scrollY = sweep * 135;
-          energySpring.t = Math.sin(t * Math.PI) * 0.98;
+          energySpring.t = sweep * 0.98;
           dirSpring.t = Math.cos(t * Math.PI) * 0.9;
           focusSpring.t = 0.36 + sweep * 0.14;
           heatSpring.t = sweep > 0.15 ? 1 : 0;
@@ -1818,6 +2377,33 @@
         }
       }
 
+      function triggerHeroWarpLaunch(idx) {
+        var box = rowHitBoxes.find(function (b) { return b.idx === idx; });
+        var cx = box ? box.cx : 32;
+        var cy = box ? box.cy : 180;
+        launchAppIdx = idx;
+        launchOriginX = Math.max(0.05, Math.min(0.95, cx / VW));
+        launchOriginY = Math.max(0.05, Math.min(0.95, cy / VH));
+        launchElapsed = 0.001;
+        launchProgress = 0.01;
+        pulsePhase = 0;
+        scheduleFrame();
+      }
+
+      function setMotionStyle(styleId, shouldPulse) {
+        activeMotionStyle = styleId;
+        document.querySelectorAll('.shader-pill').forEach(function (pill) {
+          pill.classList.toggle('active', parseInt(pill.getAttribute('data-motion-style'), 10) === styleId);
+        });
+        if (shouldPulse) {
+          scrollVel = 0;
+          pulsePhase = 0.001;
+          scheduleFrame();
+        } else {
+          renderFrame(!isIdleNow);
+        }
+      }
+
       function toVirtualCoords(clientX, clientY) {
         var r = screenEl.getBoundingClientRect();
         return {
@@ -1830,7 +2416,9 @@
         if (activeStageTab !== '0') return;
         pulsePhase = 0;
         var pt = toVirtualCoords(e.clientX, e.clientY);
+        downVirtual = pt;
         lastPointerY = pt.y;
+        pointerMoved = false;
         scrollVel = 0;
         if (pt.x >= VW - 36) {
           isWaveActive = true;
@@ -1850,6 +2438,9 @@
         if (activeStageTab !== '0') return;
         if (!isDragging && !isWaveActive) return;
         var pt = toVirtualCoords(e.clientX, e.clientY);
+        if (Math.hypot(pt.x - downVirtual.x, pt.y - downVirtual.y) > 5) {
+          pointerMoved = true;
+        }
         if (isWaveActive) {
           waveYSpring.t = pt.y;
           var idx = Math.max(0, Math.min(waveSyms.length - 1, Math.floor(((pt.y - 82) / (VH - 98)) * waveSyms.length)));
@@ -1878,6 +2469,14 @@
         }
         if (isDragging) {
           isDragging = false;
+          if (!pointerMoved) {
+            var hit = rowHitBoxes.find(function (b) {
+              return downVirtual.x < VW - 38 && downVirtual.y >= b.top && downVirtual.y <= b.bottom;
+            });
+            if (hit) {
+              triggerHeroWarpLaunch(hit.idx);
+            }
+          }
           scheduleFrame();
         }
       }
@@ -1910,15 +2509,313 @@
         });
       }
 
+      document.querySelectorAll('.shader-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          if (activeStageTab !== '0') {
+            var firstTab = document.querySelector('[data-stage-tab="0"]');
+            firstTab && firstTab.click();
+          }
+          var styleId = parseInt(pill.getAttribute('data-motion-style'), 10);
+          setMotionStyle(styleId, true);
+        });
+      });
+
+      // 5. Shared Single-Context WebGL2 Gallery Renderer (all 6 effects, 0 FPS at rest)
+      var galleryOffscreen = document.createElement('canvas');
+      galleryOffscreen.width = 512;
+      galleryOffscreen.height = 320;
+      var galleryPipe = createKineticPipeline(galleryOffscreen);
+
+      var peakPhases = [0.28, 0.35, 0.42, 0.18, 0.22];
+      var galleryCards = [];
+      var galleryRafId = null;
+      var galleryLastTime = 0;
+      var playAllActive = false;
+
+      document.querySelectorAll('[data-effect-card]').forEach(function (el) {
+        var canvas = el.querySelector('.effect-canvas');
+        var badge = el.querySelector('.effect-badge');
+        var viewport = el.querySelector('.effect-viewport');
+        var kind = el.getAttribute('data-effect-kind');
+        var styleId = parseInt(el.getAttribute('data-style') || '0', 10);
+        if (!canvas || !viewport) return;
+        var card = {
+          el: el,
+          canvas: canvas,
+          ctx: canvas.getContext('2d'),
+          badge: badge,
+          viewport: viewport,
+          kind: kind,
+          style: styleId,
+          phase: kind === 'launch' ? 0 : (peakPhases[styleId] || 0.25),
+          dir: 0.45,
+          launchProg: kind === 'launch' ? 0.38 : 0,
+          t: 0,
+          hovering: false,
+          pinned: false,
+          defaultBadge: badge ? badge.textContent : 'GLSL 300 ES'
+        };
+        galleryCards.push(card);
+      });
+
+      function drawGalleryFallback(card, energy, lp) {
+        var c = card.ctx;
+        var w = card.canvas.width;
+        var h = card.canvas.height;
+        var grad = c.createRadialGradient(w * 0.5, h * 0.5, 10, w * 0.5, h * 0.5, w * 0.65);
+        grad.addColorStop(0, rgbaStr(accentRgb255, 0.32 * energy));
+        grad.addColorStop(1, '#0B0A08');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, w, h);
+        c.strokeStyle = accentBrightHex;
+        c.lineWidth = 2;
+        if (card.kind === 'launch') {
+          var r = (lp || 0.38) * w * 0.55;
+          c.beginPath();
+          c.arc(w * 0.5, h * 0.5, r, 0, Math.PI * 2);
+          c.stroke();
+        } else {
+          for (var i = 0; i < 4; i++) {
+            c.beginPath();
+            for (var x = 0; x <= w; x += 12) {
+              var y = h * (0.25 + i * 0.16) + Math.sin(x * 0.02 + card.phase * 8 + i) * 20;
+              if (x === 0) c.moveTo(x, y); else c.lineTo(x, y);
+            }
+            c.stroke();
+          }
+        }
+      }
+
+      function renderGalleryCard(card, energy, lp) {
+        if (!card.ctx) return;
+        var w = card.canvas.width;
+        var h = card.canvas.height;
+        if (galleryPipe) {
+          drawKineticPipeline(galleryPipe, galleryOffscreen.width, galleryOffscreen.height, {
+            phase: card.phase,
+            energy: energy,
+            dir: card.dir,
+            focusY: 0.50,
+            heat: 0.78,
+            accent: accentRgb,
+            launchOriginX: 0.50,
+            launchOriginY: 0.50,
+            launchProgress: lp,
+            style: card.style
+          });
+          card.ctx.clearRect(0, 0, w, h);
+          card.ctx.drawImage(galleryOffscreen, 0, 0, w, h);
+        } else {
+          drawGalleryFallback(card, energy, lp);
+        }
+
+        if (card.kind === 'launch') {
+          var c = card.ctx;
+          var cx = w * 0.5;
+          var cy = h * 0.5;
+          var iconR = 26 * (1 + 0.36 * Math.sin(lp * Math.PI));
+          c.save();
+          c.beginPath();
+          c.arc(cx, cy, iconR + 8, 0, Math.PI * 2);
+          c.strokeStyle = rgbaStr(accentBright255, Math.max(0.18, 1 - lp * 0.8));
+          c.lineWidth = 2.4;
+          c.stroke();
+
+          c.beginPath();
+          c.arc(cx, cy, iconR, 0, Math.PI * 2);
+          c.fillStyle = '#181613';
+          c.fill();
+          c.strokeStyle = accentHex;
+          c.lineWidth = 2;
+          c.stroke();
+
+          c.fillStyle = accentBrightHex;
+          c.font = '600 ' + Math.round(iconR * 0.8) + 'px Inter, sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('M', cx, cy + 1);
+          c.restore();
+        }
+      }
+
+      function renderAllGalleryStatic() {
+        galleryCards.forEach(function (card) {
+          var isLive = playAllActive || card.hovering || card.pinned;
+          if (!isLive) {
+            renderGalleryCard(card, card.kind === 'launch' ? 0.16 : 0.94, card.kind === 'launch' ? 0.38 : 0);
+          }
+        });
+      }
+
+      function syncCardBadge(card) {
+        var live = playAllActive || card.hovering || card.pinned;
+        card.el.classList.toggle('is-live', live);
+        if (card.badge) {
+          card.badge.textContent = live ? '120 HZ · LIVE' : card.defaultBadge;
+        }
+      }
+
+      function galleryTick(now) {
+        galleryRafId = null;
+        if (!galleryLastTime) galleryLastTime = now;
+        var dt = Math.min(0.05, Math.max(0.001, (now - galleryLastTime) / 1000));
+        galleryLastTime = now;
+        var anyLive = false;
+
+        galleryCards.forEach(function (card) {
+          var live = playAllActive || card.hovering || card.pinned;
+          if (!live) return;
+          anyLive = true;
+          card.t += dt;
+          if (card.kind === 'launch') {
+            var cycle = (card.t % 1.05) / 0.72;
+            var rawT = Math.min(1, cycle);
+            card.launchProg = cycle <= 1 ? (1 - (1 - rawT) * (1 - rawT)) : 0;
+            renderGalleryCard(card, 0.16 + 0.12 * Math.sin(card.t * 3), card.launchProg);
+          } else {
+            card.phase += dt * 0.42;
+            card.dir = Math.sin(card.t * 1.35) * 0.75;
+            renderGalleryCard(card, 0.95, 0);
+          }
+        });
+
+        if (anyLive) {
+          galleryRafId = requestAnimationFrame(galleryTick);
+        } else {
+          galleryLastTime = 0;
+        }
+      }
+
+      function scheduleGalleryLoop() {
+        var anyLive = galleryCards.some(function (c) { return playAllActive || c.hovering || c.pinned; });
+        if (anyLive && !galleryRafId) {
+          galleryLastTime = 0;
+          galleryRafId = requestAnimationFrame(galleryTick);
+        }
+      }
+
+      galleryCards.forEach(function (card) {
+        card.viewport.addEventListener('pointerenter', function () {
+          card.hovering = true;
+          syncCardBadge(card);
+          scheduleGalleryLoop();
+        });
+        card.viewport.addEventListener('pointerleave', function () {
+          card.hovering = false;
+          syncCardBadge(card);
+          if (!playAllActive && !card.pinned) {
+            card.phase = card.kind === 'launch' ? 0 : (peakPhases[card.style] || 0.25);
+            renderGalleryCard(card, card.kind === 'launch' ? 0.16 : 0.94, card.kind === 'launch' ? 0.38 : 0);
+          }
+        });
+        card.viewport.addEventListener('click', function (e) {
+          if (e.target && e.target.closest && e.target.closest('.effect-try-btn')) return;
+          card.pinned = !card.pinned;
+          syncCardBadge(card);
+          if (card.pinned || playAllActive) {
+            scheduleGalleryLoop();
+          } else {
+            card.phase = card.kind === 'launch' ? 0 : (peakPhases[card.style] || 0.25);
+            renderGalleryCard(card, card.kind === 'launch' ? 0.16 : 0.94, card.kind === 'launch' ? 0.38 : 0);
+          }
+        });
+      });
+
+      var playAllBtn = document.getElementById('effects-play-all');
+      var playAllLabel = document.getElementById('effects-play-label');
+      if (playAllBtn) {
+        playAllBtn.addEventListener('click', function () {
+          playAllActive = !playAllActive;
+          playAllBtn.classList.toggle('active', playAllActive);
+          if (playAllLabel) {
+            playAllLabel.textContent = playAllActive ? 'Pause All (0 FPS)' : 'Play All Live';
+          }
+          galleryCards.forEach(function (card) {
+            if (!playAllActive && !card.hovering) card.pinned = false;
+            syncCardBadge(card);
+          });
+          if (playAllActive) {
+            scheduleGalleryLoop();
+          } else {
+            renderAllGalleryStatic();
+          }
+        });
+      }
+
+      document.querySelectorAll('.effect-try-btn').forEach(function (btn) {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          var target = btn.getAttribute('data-try-effect');
+          var firstTab = document.querySelector('[data-stage-tab="0"]');
+          firstTab && firstTab.click();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          setTimeout(function () {
+            if (target === 'launch') {
+              triggerHeroWarpLaunch(1);
+            } else {
+              var id = parseInt(target, 10);
+              setMotionStyle(id, true);
+            }
+          }, 260);
+        });
+      });
+
+      // Live accent theme switcher synchronized across Hero phone + all 6 gallery cards
+      function applyAccentTheme(hex) {
+        accentHex = hex.toUpperCase();
+        accentRgb255 = hexToRgb255(accentHex);
+        accentRgb = [accentRgb255[0] / 255, accentRgb255[1] / 255, accentRgb255[2] / 255];
+        accentBright255 = [
+          Math.round(accentRgb255[0] * 0.55 + 255 * 0.45),
+          Math.round(accentRgb255[1] * 0.55 + 255 * 0.45),
+          Math.round(accentRgb255[2] * 0.55 + 255 * 0.45)
+        ];
+        accentBrightHex = rgb255ToHex(accentBright255[0], accentBright255[1], accentBright255[2]);
+
+        var rootStyle = document.documentElement.style;
+        rootStyle.setProperty('--accent', accentHex);
+        rootStyle.setProperty('--accent-bright', accentBrightHex);
+        rootStyle.setProperty('--accent-glow', rgbaStr(accentRgb255, 0.22));
+
+        document.querySelectorAll('[data-accent-hex]').forEach(function (dot) {
+          dot.classList.toggle('active', dot.getAttribute('data-accent-hex').toUpperCase() === accentHex);
+        });
+        var heroColorIn = document.getElementById('hero-color-input');
+        var galColorIn = document.getElementById('gallery-color-input');
+        if (heroColorIn && heroColorIn.value.toUpperCase() !== accentHex) heroColorIn.value = accentHex;
+        if (galColorIn && galColorIn.value.toUpperCase() !== accentHex) galColorIn.value = accentHex;
+
+        renderFrame(!isIdleNow);
+        renderAllGalleryStatic();
+      }
+
+      document.querySelectorAll('[data-accent-hex]').forEach(function (dot) {
+        dot.addEventListener('click', function () {
+          applyAccentTheme(dot.getAttribute('data-accent-hex'));
+        });
+      });
+
+      ['hero-color-input', 'gallery-color-input'].forEach(function (id) {
+        var inp = document.getElementById(id);
+        if (inp) {
+          inp.addEventListener('input', function () {
+            applyAccentTheme(inp.value);
+          });
+        }
+      });
+
       window.addEventListener('resize', function () {
         renderFrame(!isIdleNow);
       });
 
+      // Initial 0 FPS static renders for both Hero phone and all 6 gallery cards
       renderFrame(false);
+      renderAllGalleryStatic();
+
       var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (!reduceMotion) {
         setTimeout(function () {
-          if (activeStageTab === '0' && !isDragging && !isWaveActive) {
+          if (activeStageTab === '0' && !isDragging && !isWaveActive && launchAppIdx < 0) {
             pulsePhase = 0.001;
             scheduleFrame();
           }
