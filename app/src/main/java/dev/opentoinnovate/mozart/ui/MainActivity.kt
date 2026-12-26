@@ -25,6 +25,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
+import dev.opentoinnovate.mozart.BuildConfig
 import dev.opentoinnovate.mozart.core.render.EglSurfaceRenderer
 import dev.opentoinnovate.mozart.core.render.MozartGpuScene
 import dev.opentoinnovate.mozart.core.state.AppEntry
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
             initialUnlockProgress = if (startLocked) 0f else 1f,
             initialIconShape = savedIconShape,
             initialMotionStyle = savedMotionStyle,
+            isPlayStoreDistribution = BuildConfig.IS_PLAY_STORE,
             favoritesStore = favStore,
             onFavoritesChanged = { store ->
                 favPrefs.save(store)
@@ -168,7 +170,11 @@ class MainActivity : Activity() {
                 }
 
                 override fun onRequestNotificationAccess() {
-                    MozartNotificationListener.openNotificationAccessSettings(this@MainActivity)
+                    if (BuildConfig.IS_PLAY_STORE) {
+                        showNotificationDisclosureDialog()
+                    } else {
+                        MozartNotificationListener.openNotificationAccessSettings(this@MainActivity)
+                    }
                 }
 
                 override fun onOpenSelfAppInfo() {
@@ -318,7 +324,8 @@ class MainActivity : Activity() {
         }
     }
 
-    @Deprecated("Fallback for Android 10-12")
+    @android.annotation.SuppressLint("GestureBackNavigation")
+    @Deprecated("Fallback for Android 10-12; API 33+ uses OnBackInvokedCallback")
     override fun onBackPressed() {
         handleBackAction()
     }
@@ -340,44 +347,75 @@ class MainActivity : Activity() {
         val currentMotion = scene?.currentMotionStyle() ?: favoritesPrefs?.loadMotionStyle() ?: MotionStyle.CAUSTIC_SILK
         val savedAccent = favoritesPrefs?.loadAccentColor()
         val accentSummary = savedAccent?.let { ThemePalette.formatHex(it) } ?: "Default Brass"
-        val items = arrayOf(
-            "Theme Color: $accentSummary",
-            "Motion VFX: ${currentMotion.displayName}",
-            "Icon Shape: ${currentShape.displayName}",
-            "Default Home Launcher",
-            "Notification Access",
-            "App Info (Restricted Settings)",
-            "Check for Updates (GitHub)",
-            "Toggle FPS Telemetry HUD"
-        )
-        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle("Mozart Launcher Settings")
-            .setItems(items) { _, which ->
-                when (which) {
-                    0 -> showColorWheelDialog()
-                    1 -> showMotionStyleDialog()
-                    2 -> showIconShapeDialog()
-                    3 -> appRepository?.openHomeSettings()
-                    4 -> MozartNotificationListener.openNotificationAccessSettings(this)
-                    5 -> appRepository?.openAppInfo(packageName)
-                    6 -> {
-                        try {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://github.com/OpenToInnovate/MozartLauncher/releases/latest")
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            startActivity(intent)
-                        } catch (_: Throwable) {
-                            // No browser available
-                        }
-                    }
-                    7 -> {
-                        renderer?.postToRenderThread { scene?.toggleDiagnostics() }
-                        renderer?.requestFrame()
-                    }
+
+        val entries = ArrayList<Pair<String, () -> Unit>>()
+        entries.add("Theme Color: $accentSummary" to { showColorWheelDialog() })
+        entries.add("Motion VFX: ${currentMotion.displayName}" to { showMotionStyleDialog() })
+        entries.add("Icon Shape: ${currentShape.displayName}" to { showIconShapeDialog() })
+        entries.add("Default Home Launcher" to { appRepository?.openHomeSettings() })
+        entries.add(
+            "Notification Access" to {
+                if (BuildConfig.IS_PLAY_STORE) {
+                    showNotificationDisclosureDialog()
+                } else {
+                    MozartNotificationListener.openNotificationAccessSettings(this)
                 }
             }
+        )
+        if (!BuildConfig.IS_PLAY_STORE) {
+            entries.add("App Info (Restricted Settings)" to { appRepository?.openAppInfo(packageName) })
+            entries.add(
+                "Check for Updates (GitHub)" to {
+                    try {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse("https://github.com/OpenToInnovate/MozartLauncher/releases/latest")
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        startActivity(intent)
+                    } catch (_: Throwable) {
+                        // No browser available
+                    }
+                }
+            )
+        }
+        entries.add(
+            "Toggle FPS Telemetry HUD" to {
+                renderer?.postToRenderThread { scene?.toggleDiagnostics() }
+                renderer?.requestFrame()
+            }
+        )
+
+        val labels = Array(entries.size) { i -> entries[i].first }
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Mozart Launcher Settings")
+            .setItems(labels) { _, which ->
+                entries[which].second.invoke()
+            }
             .setNegativeButton("Close", null)
+            .create()
+        dialog.setOnDismissListener {
+            if (activeSettingsDialog === dialog) {
+                activeSettingsDialog = null
+            }
+        }
+        dialog.show()
+        activeSettingsDialog = dialog
+    }
+
+    private fun showNotificationDisclosureDialog() {
+        activeSettingsDialog?.dismiss()
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle("Notification Access")
+            .setMessage(
+                "Mozart Launcher uses Android Notification Access solely to display and dismiss your notifications on the Home and Lock screens.\n\n" +
+                    "• 100% on-device — this app has zero Internet permission\n" +
+                    "• Notification content is never stored, logged, or sent anywhere\n" +
+                    "• You can revoke access anytime in Android Settings"
+            )
+            .setPositiveButton("Continue to Settings") { _, _ ->
+                MozartNotificationListener.openNotificationAccessSettings(this)
+            }
+            .setNegativeButton("Cancel", null)
             .create()
         dialog.setOnDismissListener {
             if (activeSettingsDialog === dialog) {

@@ -21,7 +21,11 @@ val hasReleaseSigning = !keystorePath.isNullOrBlank() &&
 
 android {
     namespace = "dev.opentoinnovate.mozart"
-    compileSdk = 35
+    compileSdk = 36
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "dev.opentoinnovate.mozarthome"
@@ -29,6 +33,20 @@ android {
         targetSdk = 34
         versionCode = mozartVersionCode
         versionName = mozartVersionName
+    }
+
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("github") {
+            dimension = "distribution"
+            targetSdk = 34
+            buildConfigField("boolean", "IS_PLAY_STORE", "false")
+        }
+        create("play") {
+            dimension = "distribution"
+            targetSdk = 36
+            buildConfigField("boolean", "IS_PLAY_STORE", "true")
+        }
     }
 
     dependenciesInfo {

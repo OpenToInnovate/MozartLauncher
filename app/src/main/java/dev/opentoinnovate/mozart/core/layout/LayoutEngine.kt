@@ -139,7 +139,8 @@ class LayoutEngine {
         val focusYNorm: Float = 0.38f,
         val iconShape: IconShape = IconShape.CIRCLE,
         val launchAppId: String? = null,
-        val launchProgress: Float = 0f
+        val launchProgress: Float = 0f,
+        val isPlayStoreDistribution: Boolean = false
     )
 
     fun maxScrollPx(input: SceneInput): Float {
@@ -243,7 +244,7 @@ class LayoutEngine {
         val maxCards = maxVisibleNotifs(m, stackTop)
 
         if (!input.notificationAccessGranted) {
-            emitNotificationPermissionCard(cardX, stackTop, cardW, alpha, p, m, sink)
+            emitNotificationPermissionCard(cardX, stackTop, cardW, alpha, p, m, input.isPlayStoreDistribution, sink)
         } else if (input.notifications.isNotEmpty()) {
             if (input.notifications.any { it.isClearable }) {
                 val clearW = m.dp(LOCK_CLEAR_W_DP)
@@ -621,6 +622,7 @@ class LayoutEngine {
                     alpha = cardAlpha,
                     p = p,
                     m = m,
+                    isPlayStore = input.isPlayStoreDistribution,
                     sink = sink
                 )
             }
@@ -1434,6 +1436,7 @@ class LayoutEngine {
         alpha: Float,
         p: ThemePalette,
         m: Metrics,
+        isPlayStore: Boolean,
         sink: RenderSink
     ) {
         val cardH = m.dp(PERM_CARD_HEIGHT_DP)
@@ -1460,8 +1463,13 @@ class LayoutEngine {
             bold = true,
             maxWidthPx = w - m.dp(32f)
         )
+        val subtitle = if (isPlayStore) {
+            "Show alerts on Home & Lock · 100% on-device, zero Internet"
+        } else {
+            "Android 13+: tap Settings first, then Unlock (⋮ → Allow restricted)"
+        }
         sink.drawText(
-            text = "Android 13+: tap Settings first, then Unlock (⋮ → Allow restricted)",
+            text = subtitle,
             x = x + m.dp(16f),
             y = y + m.dp(31f),
             sizePx = m.dp(11.5f),
@@ -1473,6 +1481,35 @@ class LayoutEngine {
 
         val btnY = y + m.dp(56f)
         val btnH = m.dp(36f)
+        if (isPlayStore) {
+            val fullW = w - m.dp(32f)
+            val leftX = x + m.dp(16f)
+            sink.drawRect(
+                x = leftX,
+                y = btnY,
+                w = fullW,
+                h = btnH,
+                cornerRadius = m.dp(10f),
+                borderWidth = m.dp(1f),
+                shadowSoftness = 0f,
+                fillColor = p.glassElevated,
+                fillAlphaScale = alpha,
+                borderColor = p.accent,
+                borderAlphaScale = alpha * 0.55f
+            )
+            sink.drawText(
+                text = "Grant Notification Access",
+                x = leftX + fullW * 0.5f,
+                y = btnY + m.dp(9f),
+                sizePx = m.dp(12.5f),
+                color = p.accent,
+                alphaScale = alpha,
+                bold = true,
+                alignCenterX = leftX + fullW * 0.5f
+            )
+            return
+        }
+
         val btnW = (w - m.dp(40f)) * 0.5f
         val leftX = x + m.dp(16f)
         val rightX = leftX + btnW + m.dp(8f)
@@ -1591,7 +1628,8 @@ class LayoutEngine {
                 return HitTarget.LockClock
             }
             if (!input.notificationAccessGranted) {
-                return hitTestPermissionCard(cardX, stackTop, cardW, m, x, y) ?: HitTarget.UnlockArea
+                return hitTestPermissionCard(cardX, stackTop, cardW, m, x, y, input.isPlayStoreDistribution)
+                    ?: HitTarget.UnlockArea
             } else if (input.notifications.isNotEmpty()) {
                 val cardH = m.dp(NOTIF_CARD_HEIGHT_DP)
                 val gap = m.dp(NOTIF_CARD_GAP_DP)
@@ -1678,10 +1716,14 @@ class LayoutEngine {
         cardW: Float,
         m: Metrics,
         x: Float,
-        y: Float
+        y: Float,
+        isPlayStore: Boolean
     ): HitTarget? {
         val cardH = m.dp(PERM_CARD_HEIGHT_DP)
         if (x !in cardX..(cardX + cardW) || y !in cardY..(cardY + cardH)) return null
+        if (isPlayStore) {
+            return HitTarget.NotificationPermissionPill
+        }
         val btnW = (cardW - m.dp(40f)) * 0.5f
         val leftX = cardX + m.dp(16f)
         val rightX = leftX + btnW + m.dp(8f)
@@ -1736,7 +1778,8 @@ class LayoutEngine {
                 cardW = m.width - m.dp(74f),
                 m = m,
                 x = x,
-                y = y
+                y = y,
+                isPlayStore = input.isPlayStoreDistribution
             )
             if (permHit != null) return permHit
         } else {

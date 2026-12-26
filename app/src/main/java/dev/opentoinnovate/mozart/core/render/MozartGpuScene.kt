@@ -24,6 +24,7 @@ class MozartGpuScene(
     initialUnlockProgress: Float = 1f,
     initialIconShape: IconShape = IconShape.CIRCLE,
     initialMotionStyle: MotionStyle = MotionStyle.CAUSTIC_SILK,
+    private val isPlayStoreDistribution: Boolean = false,
     private val favoritesStore: FavoritesStore,
     private val onFavoritesChanged: (FavoritesStore) -> Unit,
     private val onNotificationDismissReady: (String) -> Unit,
@@ -773,7 +774,8 @@ class MozartGpuScene(
             focusYNorm = focusYNormSpring.value,
             iconShape = iconShape,
             launchAppId = launchAppId,
-            launchProgress = launchProgress
+            launchProgress = launchProgress,
+            isPlayStoreDistribution = isPlayStoreDistribution
         )
     }
 

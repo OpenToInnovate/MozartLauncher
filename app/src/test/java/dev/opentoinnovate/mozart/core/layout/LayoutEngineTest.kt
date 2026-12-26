@@ -456,4 +456,26 @@ class LayoutEngineTest {
             engine.hitTest(lockInput, lockClearX, lockClearY)
         )
     }
+
+    @Test
+    fun playStoreDistributionShowsSingleButtonOnDeviceNotificationCard() {
+        val input = baseInput(unlockProgress = 0f, notificationAccessGranted = false)
+            .copy(isPlayStoreDistribution = true)
+        val sink = RecordingSink()
+        engine.emitScene(input, sink)
+
+        assertTrue(sink.texts.contains("Grant Notification Access"))
+        assertFalse(sink.texts.contains("2. Unlock (⋮)"))
+
+        val stackTop = metrics.topInset + metrics.dp(202f)
+        val btnY = stackTop + metrics.dp(72f)
+        assertEquals(
+            LayoutEngine.HitTarget.NotificationPermissionPill,
+            engine.hitTest(input, metrics.width * 0.28f, btnY)
+        )
+        assertEquals(
+            LayoutEngine.HitTarget.NotificationPermissionPill,
+            engine.hitTest(input, metrics.width * 0.72f, btnY)
+        )
+    }
 }

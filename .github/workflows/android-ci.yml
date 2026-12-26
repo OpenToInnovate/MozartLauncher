@@ -42,27 +42,32 @@ jobs:
           echo "MOZART_VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
           echo "MOZART_VERSION_NAME=0.2.0-b${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
 
-      - name: Run unit tests, build signed release APK & lint
+      - name: Run unit tests, build signed release APK & Play AAB & lint
         env:
           MOZART_KEYSTORE_PASSWORD: ${{ secrets.MOZART_KEYSTORE_PASSWORD }}
           MOZART_KEY_ALIAS: ${{ secrets.MOZART_KEY_ALIAS }}
           MOZART_KEY_PASSWORD: ${{ secrets.MOZART_KEY_PASSWORD }}
         run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
           if [ -n "${MOZART_KEYSTORE_PATH:-}" ]; then
-            ./gradlew testDebugUnitTest assembleRelease lintDebug
+            ./gradlew testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubRelease bundlePlayRelease lintGithubDebug lintPlayDebug
           else
-            ./gradlew testDebugUnitTest assembleDebug lintDebug
+            ./gradlew testGithubDebugUnitTest testPlayDebugUnitTest assembleGithubDebug bundlePlayDebug lintGithubDebug lintPlayDebug
           fi
 
-      - name: Verify signed release APK
+      - name: Verify signed release APK & Play AAB
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         run: |
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="app/build/outputs/apk/github/release/app-github-release.apk"
+          AAB_PATH="app/build/outputs/bundle/playRelease/app-play-release.aab"
           APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           AAPT2=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -n 1)
           "$AAPT2" dump badging "$APK_PATH" | head -n 3
           "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 29 "$APK_PATH"
           "$APKSIGNER" verify --verbose --min-sdk-version 21 "$APK_PATH"
+          test -f "$AAB_PATH"
+          jarsigner -verify -strict "$AAB_PATH" | tail -n 5
+          ls -lh "$APK_PATH" "$AAB_PATH"
           rm -f "${{ runner.temp }}/mozart-release.jks"
 
       - name: Upload release APK artifact
@@ -70,7 +75,15 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: mozart-home-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/github/release/app-github-release.apk
+          if-no-files-found: error
+
+      - name: Upload Play Store AAB artifact
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mozart-launcher-play-aab
+          path: app/build/outputs/bundle/playRelease/app-play-release.aab
           if-no-files-found: error
 
       - name: Setup Pages
@@ -84,7 +97,7 @@ jobs:
           mkdir -p _site
           cp -r docs/* _site/
           touch _site/.nojekyll
-          APK_PATH="app/build/outputs/apk/release/app-release.apk"
+          APK_PATH="app/build/outputs/apk/github/release/app-github-release.apk"
           VERSION_CODE=$((200 + GITHUB_RUN_NUMBER))
           VERSIONED_APK="MozartLauncher-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
           cp "$APK_PATH" "_site/${VERSIONED_APK}"
@@ -123,19 +136,24 @@ jobs:
         run: |
           TAG="v0.2.0-b${GITHUB_RUN_NUMBER}"
           VERSIONED_APK="MozartLauncher-v0.2.0-b${GITHUB_RUN_NUMBER}.apk"
+          VERSIONED_AAB="MozartLauncher-v0.2.0-b${GITHUB_RUN_NUMBER}-play.aab"
+          cp "app/build/outputs/bundle/playRelease/app-play-release.aab" "${{ runner.temp }}/${VERSIONED_AAB}"
           APK_SHA256=$(sha256sum "_site/${VERSIONED_APK}" | awk '{print $1}')
+          AAB_SHA256=$(sha256sum "${{ runner.temp }}/${VERSIONED_AAB}" | awk '{print $1}')
+          printf '%s  %s\n' "$AAB_SHA256" "$VERSIONED_AAB" >> _site/SHA256SUMS.txt
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$TAG" \
             "_site/${VERSIONED_APK}" \
+            "${{ runner.temp }}/${VERSIONED_AAB}" \
             "_site/SHA256SUMS.txt" \
             --latest \
             --target "$GITHUB_SHA" \
             --title "Mozart Launcher ${TAG}" \
             --notes "Signed release build **${TAG}** (\`package=dev.opentoinnovate.mozarthome\`, \`versionCode=$((200 + GITHUB_RUN_NUMBER))\`, commit \`${GITHUB_SHA::7}\`).
 
-          - **SHA-256:** \`${APK_SHA256}\`
-          - **Schemes:** APK Signature V1 + V2 verified · Zero permissions
-          - **Obtainium:** Add \`https://github.com/${GITHUB_REPOSITORY}\` to track releases automatically."
+          - **GitHub APK (targetSdk 34, V1+V2):** \`${VERSIONED_APK}\` — SHA-256: \`${APK_SHA256}\`
+          - **Google Play AAB (targetSdk 36):** \`${VERSIONED_AAB}\` — SHA-256: \`${AAB_SHA256}\`
+          - **Zero permissions** · **Obtainium:** Add \`https://github.com/${GITHUB_REPOSITORY}\` to track releases automatically."
 
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
