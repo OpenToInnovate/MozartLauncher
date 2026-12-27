@@ -29,6 +29,13 @@ class FavoritesStore(
         }
     }
 
+    fun pin(appId: String): Boolean {
+        hasSeeded = true
+        return orderedIds.add(appId)
+    }
+
+    fun unpin(appId: String): Boolean = orderedIds.remove(appId)
+
     fun replaceAll(ids: List<String>, seeded: Boolean = true) {
         orderedIds.clear()
         orderedIds.addAll(ids)

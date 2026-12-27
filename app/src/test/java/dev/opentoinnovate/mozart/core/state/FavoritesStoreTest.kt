@@ -44,4 +44,16 @@ class FavoritesStoreTest {
         assertFalse(store.toggle("a"))
         assertEquals(listOf("b"), store.favoriteIds())
     }
+
+    @Test
+    fun pinAndUnpinShortcutsIdempotently() {
+        val store = FavoritesStore(initialIds = listOf("a"), initialSeeded = true)
+        assertTrue(store.pin("shortcut:com.android.chrome/web1#0"))
+        assertFalse(store.pin("shortcut:com.android.chrome/web1#0"))
+        assertEquals(listOf("a", "shortcut:com.android.chrome/web1#0"), store.favoriteIds())
+
+        assertTrue(store.unpin("shortcut:com.android.chrome/web1#0"))
+        assertFalse(store.unpin("shortcut:com.android.chrome/web1#0"))
+        assertEquals(listOf("a"), store.favoriteIds())
+    }
 }

@@ -38,6 +38,7 @@ import dev.opentoinnovate.mozart.core.state.NotificationItem
 import dev.opentoinnovate.mozart.core.state.ThemePalette
 import dev.opentoinnovate.mozart.platform.apps.AppRepository
 import dev.opentoinnovate.mozart.platform.apps.FavoritesPreferences
+import dev.opentoinnovate.mozart.platform.apps.PinnedShortcutBus
 import dev.opentoinnovate.mozart.platform.lock.LockScreenController
 import dev.opentoinnovate.mozart.platform.notifications.MozartNotificationListener
 import dev.opentoinnovate.mozart.platform.notifications.NotificationStore
@@ -52,10 +53,19 @@ class MainActivity : Activity() {
     private var appRepository: AppRepository? = null
     private var lockController: LockScreenController? = null
     private var favoritesPrefs: FavoritesPreferences? = null
+    private var favoritesStore: FavoritesStore? = null
     private var activeSettingsDialog: AlertDialog? = null
 
     private var backInvokedCallback: Any? = null
     private var lastMinuteKey: Long = -1L
+
+    private val pinnedShortcutListener: (String) -> Unit = { entryId ->
+        renderer?.postToRenderThread {
+            scene?.pinFavoriteId(entryId)
+        }
+        appRepository?.reload()
+        renderer?.requestFrame()
+    }
 
     private val notificationListener: (List<NotificationItem>) -> Unit = { items ->
         val accessGranted = MozartNotificationListener.isNotificationAccessEnabled(this)
@@ -68,7 +78,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val favStore = FavoritesStore()
+        val favStore = FavoritesStore().also { favoritesStore = it }
         val favPrefs = FavoritesPreferences(this).also {
             it.loadInto(favStore)
             favoritesPrefs = it
@@ -166,7 +176,15 @@ class MainActivity : Activity() {
                 }
 
                 override fun onUninstallApp(app: AppEntry) {
-                    appRepository?.requestUninstall(app.packageName)
+                    if (app.isPinnedShortcut) {
+                        appRepository?.removePinnedShortcut(app)
+                        createdRenderer.postToRenderThread {
+                            createdScene.unpinFavoriteId(app.id)
+                        }
+                        createdRenderer.requestFrame()
+                    } else {
+                        appRepository?.requestUninstall(app.packageName)
+                    }
                 }
 
                 override fun onRequestNotificationAccess() {
@@ -270,6 +288,7 @@ class MainActivity : Activity() {
         }
 
         NotificationStore.shared.addListener(notificationListener)
+        PinnedShortcutBus.addListener(pinnedShortcutListener)
         createdLockController.start()
 
         appRepository = AppRepository(
@@ -298,8 +317,11 @@ class MainActivity : Activity() {
         val isLocked = lc.isKeyguardLocked()
 
         r.setTargetRefreshRate(detectMaxRefreshRate())
+        favoritesStore?.let { store -> favoritesPrefs?.loadInto(store) }
+        appRepository?.reload()
         r.postToRenderThread {
             s.resetLaunchAnimation()
+            s.syncFavoritesFromStore()
             s.updatePalette(palette)
             s.updateClock(clock)
             s.updateNotifications(NotificationStore.shared.snapshot, accessGranted)
@@ -335,6 +357,7 @@ class MainActivity : Activity() {
         activeSettingsDialog?.dismiss()
         activeSettingsDialog = null
         NotificationStore.shared.removeListener(notificationListener)
+        PinnedShortcutBus.removeListener(pinnedShortcutListener)
         lockController?.stop()
         appRepository?.destroy()
         renderer?.release()

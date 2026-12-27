@@ -6,7 +6,9 @@ data class AppEntry(
     val packageName: String,
     val className: String,
     val userHash: Int,
-    val sortKey: String = label.lowercase()
+    val sortKey: String = label.lowercase(),
+    val isPinnedShortcut: Boolean = false,
+    val shortcutId: String? = null
 )
 
 data class AppShortcutItem(

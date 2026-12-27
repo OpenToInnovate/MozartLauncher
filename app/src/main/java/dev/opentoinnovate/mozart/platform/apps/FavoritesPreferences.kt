@@ -26,6 +26,19 @@ class FavoritesPreferences(context: Context) {
             .apply()
     }
 
+    fun addFavoriteId(appId: String) {
+        val raw = prefs.getString(KEY_IDS, "").orEmpty()
+        val ids = LinkedHashSet<String>()
+        if (raw.isNotEmpty()) {
+            ids.addAll(raw.split('\n').filter { it.isNotEmpty() })
+        }
+        ids.add(appId)
+        prefs.edit()
+            .putBoolean(KEY_SEEDED, true)
+            .putString(KEY_IDS, ids.joinToString("\n"))
+            .apply()
+    }
+
     fun loadIconShape(): IconShape {
         val raw = prefs.getString(KEY_ICON_SHAPE, IconShape.CIRCLE.name)
         return IconShape.entries.firstOrNull { it.name == raw } ?: IconShape.CIRCLE

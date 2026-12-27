@@ -5,10 +5,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.AdaptiveIconDrawable
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -42,6 +44,7 @@ class AppRepository(
     }
 
     private val componentMap = ConcurrentHashMap<String, Pair<ComponentName, UserHandle>>()
+    private val pinnedShortcutMap = ConcurrentHashMap<String, ShortcutInfo>()
     private val userByHash = ConcurrentHashMap<Int, UserHandle>()
     private val iconCache = ConcurrentHashMap<String, Bitmap>()
     private val densityDpi = appContext.resources.displayMetrics.densityDpi
@@ -57,6 +60,7 @@ class AppRepository(
         override fun onPackageChanged(packageName: String, user: UserHandle) = reload()
         override fun onPackagesAvailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
         override fun onPackagesUnavailable(packageNames: Array<out String>, user: UserHandle, replacing: Boolean) = reload()
+        override fun onShortcutsChanged(packageName: String, shortcuts: MutableList<ShortcutInfo>, user: UserHandle) = reload()
     }
 
     fun start() {
@@ -84,10 +88,13 @@ class AppRepository(
         ioExecutor.execute {
             val entries = ArrayList<AppEntry>()
             val infoList = ArrayList<Pair<String, LauncherActivityInfo>>()
+            val shortcutList = ArrayList<Pair<String, ShortcutInfo>>()
+            val activeShortcutIds = HashSet<String>()
             val profiles = userManager?.userProfiles ?: emptyList()
 
             for (user in profiles) {
                 userByHash[user.hashCode()] = user
+                val userHash = user.hashCode()
                 val activities = try {
                     launcherApps?.getActivityList(null, user) ?: emptyList()
                 } catch (_: SecurityException) {
@@ -96,7 +103,6 @@ class AppRepository(
                 for (info in activities) {
                     val comp = info.componentName
                     if (comp.packageName == appContext.packageName) continue
-                    val userHash = user.hashCode()
                     val id = "${comp.flattenToShortString()}#$userHash"
                     val label = info.label?.toString()?.trim().orEmpty().ifEmpty { comp.packageName }
                     entries.add(
@@ -112,8 +118,43 @@ class AppRepository(
                     componentMap[id] = comp to user
                     infoList.add(id to info)
                 }
+
+                // Also discover Chrome Web Apps / "Add to Home screen" pinned shortcuts
+                if (launcherApps?.hasShortcutHostPermission() == true) {
+                    val pinned = try {
+                        val query = LauncherApps.ShortcutQuery()
+                            .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                        launcherApps.getShortcuts(query, user) ?: emptyList()
+                    } catch (_: Throwable) {
+                        emptyList()
+                    }
+                    for (shortcut in pinned) {
+                        val id = pinnedShortcutEntryId(shortcut.`package`, shortcut.id, userHash)
+                        val label = (shortcut.shortLabel ?: shortcut.longLabel)
+                            ?.toString()
+                            ?.trim()
+                            .orEmpty()
+                            .ifEmpty { shortcut.`package` }
+                        entries.add(
+                            AppEntry(
+                                id = id,
+                                label = label,
+                                packageName = shortcut.`package`,
+                                className = shortcut.id,
+                                userHash = userHash,
+                                sortKey = label.lowercase(),
+                                isPinnedShortcut = true,
+                                shortcutId = shortcut.id
+                            )
+                        )
+                        pinnedShortcutMap[id] = shortcut
+                        activeShortcutIds.add(id)
+                        shortcutList.add(id to shortcut)
+                    }
+                }
             }
 
+            pinnedShortcutMap.keys.retainAll(activeShortcutIds)
             entries.sortWith(compareBy<AppEntry> { it.sortKey }.thenBy { it.packageName })
             cameraAppId = selectCameraAppId(entries)
             onAppsUpdated(entries)
@@ -125,36 +166,90 @@ class AppRepository(
                     continue
                 }
                 try {
-                    val drawable = info.getBadgedIcon(densityDpi)
-                    val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
-                    val canvas = Canvas(bmp)
-                    if (drawable is AdaptiveIconDrawable) {
-                        val pad = ICON_PX / 4
-                        drawable.background?.let { bg ->
-                            bg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
-                            bg.draw(canvas)
-                        }
-                        drawable.foreground?.let { fg ->
-                            fg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
-                            fg.draw(canvas)
-                        }
-                    } else {
-                        drawable.setBounds(0, 0, ICON_PX, ICON_PX)
-                        drawable.draw(canvas)
-                    }
+                    val bmp = rasterizeDrawable(info.getBadgedIcon(densityDpi))
                     iconCache[id] = bmp
                     onIconReady(id, bmp)
                 } catch (_: Throwable) {
                     // Ignore malformed package icons gracefully
                 }
             }
+
+            for ((id, shortcut) in shortcutList) {
+                val existing = iconCache[id]
+                if (existing != null && !existing.isRecycled) {
+                    onIconReady(id, existing)
+                    continue
+                }
+                try {
+                    val drawable = launcherApps?.getShortcutIconDrawable(shortcut, densityDpi)
+                        ?: launcherApps?.getShortcutBadgedIconDrawable(shortcut, densityDpi)
+                        ?: continue
+                    val bmp = rasterizeDrawable(drawable)
+                    iconCache[id] = bmp
+                    onIconReady(id, bmp)
+                } catch (_: Throwable) {
+                    // Ignore malformed shortcut icons gracefully
+                }
+            }
         }
     }
 
+    private fun rasterizeDrawable(drawable: Drawable): Bitmap {
+        val bmp = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bmp)
+        if (drawable is AdaptiveIconDrawable) {
+            val pad = ICON_PX / 4
+            drawable.background?.let { bg ->
+                bg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
+                bg.draw(canvas)
+            }
+            drawable.foreground?.let { fg ->
+                fg.setBounds(-pad, -pad, ICON_PX + pad, ICON_PX + pad)
+                fg.draw(canvas)
+            }
+        } else {
+            drawable.setBounds(0, 0, ICON_PX, ICON_PX)
+            drawable.draw(canvas)
+        }
+        return bmp
+    }
+
     fun launch(appId: String, sourceBounds: Rect? = null, optionsBundle: Bundle? = null): Boolean {
+        val pinnedShortcut = pinnedShortcutMap[appId]
+        if (pinnedShortcut != null) {
+            return try {
+                launcherApps?.startShortcut(pinnedShortcut, sourceBounds, optionsBundle)
+                true
+            } catch (_: Throwable) {
+                false
+            }
+        }
         val target = componentMap[appId] ?: return false
         return try {
             launcherApps?.startMainActivity(target.first, target.second, sourceBounds, optionsBundle)
+            true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    fun removePinnedShortcut(app: AppEntry): Boolean {
+        val user = userByHash[app.userHash] ?: return false
+        val targetId = app.shortcutId ?: return false
+        val lApps = launcherApps ?: return false
+        return try {
+            if (!lApps.hasShortcutHostPermission()) return false
+            val query = LauncherApps.ShortcutQuery()
+                .setPackage(app.packageName)
+                .setQueryFlags(LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+            val remainingIds = lApps.getShortcuts(query, user)
+                ?.map { it.id }
+                ?.filter { it != targetId }
+                ?: emptyList()
+            lApps.pinShortcuts(app.packageName, remainingIds, user)
+            pinnedShortcutMap.remove(app.id)
+            iconCache.remove(app.id)
+            reload()
             true
         } catch (_: Throwable) {
             false
@@ -192,15 +287,20 @@ class AppRepository(
             "com.android.camera",
             "com.android.camera2"
         )
-        return entries.firstOrNull { it.packageName in preferredPackages }?.id
-            ?: entries.firstOrNull {
+        val candidates = entries.filter { !it.isPinnedShortcut }
+        return candidates.firstOrNull { it.packageName in preferredPackages }?.id
+            ?: candidates.firstOrNull {
                 val label = it.sortKey.trim()
                 label == "camera" || label == "photography pro"
             }?.id
-            ?: entries.firstOrNull { it.packageName.contains("camera", ignoreCase = true) }?.id
+            ?: candidates.firstOrNull { it.packageName.contains("camera", ignoreCase = true) }?.id
     }
 
     fun loadShortcutsAsync(app: AppEntry, onLoaded: (List<AppShortcutItem>) -> Unit) {
+        if (app.isPinnedShortcut) {
+            onLoaded(emptyList())
+            return
+        }
         if (ioExecutor.isShutdown) return
         ioExecutor.execute {
             val user = userByHash[app.userHash]
@@ -284,5 +384,8 @@ class AppRepository(
     companion object {
         private const val ICON_PX = 128
         private const val MAX_SHORTCUTS = 3
+
+        fun pinnedShortcutEntryId(packageName: String, shortcutId: String, userHash: Int): String =
+            "shortcut:$packageName/$shortcutId#$userHash"
     }
 }

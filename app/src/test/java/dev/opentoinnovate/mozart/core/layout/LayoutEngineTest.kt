@@ -478,4 +478,48 @@ class LayoutEngineTest {
             engine.hitTest(input, metrics.width * 0.72f, btnY)
         )
     }
+
+    @Test
+    fun pinnedWebAppShortcutShowsRemoveInsteadOfUninstallAndAvoidsDuplicateHostAlerts() {
+        val webApp = AppEntry(
+            id = "shortcut:com.android.chrome/myweb#0",
+            label = "My Web App",
+            packageName = "com.android.chrome",
+            className = "myweb",
+            userHash = 0,
+            isPinnedShortcut = true,
+            shortcutId = "myweb"
+        )
+        val chromeNotif = NotificationItem(
+            key = "chrome1",
+            packageName = "com.android.chrome",
+            appName = "Chrome",
+            title = "Download complete",
+            text = "report.pdf",
+            postTimeMillis = 9_500L,
+            isClearable = true,
+            isOngoing = false
+        )
+
+        val homeInput = baseInput(
+            mode = HomeViewMode.FAVORITES,
+            apps = listOf(webApp),
+            favorites = listOf(webApp),
+            notifications = listOf(chromeNotif)
+        )
+        val homeSink = RecordingSink()
+        engine.emitScene(homeInput, homeSink)
+
+        // Chrome's notification appears under NOTIFICATIONS (not duplicated as inline under the web app)
+        assertTrue(homeSink.texts.contains("NOTIFICATIONS"))
+        assertEquals(1, homeSink.texts.count { it == "report.pdf" })
+
+        // Long-pressing the pinned web app shows "Remove" instead of "Uninstall" and hides Chrome alerts
+        val popupInput = homeInput.copy(popupApp = webApp, popupIsFavorite = true, popupProgress = 1f)
+        val popupSink = RecordingSink()
+        engine.emitScene(popupInput, popupSink)
+        assertTrue(popupSink.overlayTexts.contains("Remove"))
+        assertFalse(popupSink.overlayTexts.contains("Uninstall"))
+        assertFalse(popupSink.overlayTexts.any { it.contains("Clear all notifications") })
+    }
 }

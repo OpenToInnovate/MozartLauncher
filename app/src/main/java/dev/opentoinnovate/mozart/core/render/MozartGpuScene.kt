@@ -396,6 +396,27 @@ class MozartGpuScene(
         publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
     }
 
+    fun pinFavoriteId(appId: String) {
+        if (favoritesStore.pin(appId)) {
+            refreshFavoritesCache()
+            onFavoritesChanged(favoritesStore)
+            publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+        }
+    }
+
+    fun unpinFavoriteId(appId: String) {
+        if (favoritesStore.unpin(appId)) {
+            refreshFavoritesCache()
+            onFavoritesChanged(favoritesStore)
+            publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+        }
+    }
+
+    fun syncFavoritesFromStore() {
+        refreshFavoritesCache()
+        publishHitTestSnapshot(MotionTelemetry(true, 0, 0, 0))
+    }
+
     fun beginNotifDrag(key: String) {
         draggingNotifKey = key
         notifSwipeSprings.getOrPut(key) { Spring1D(0f, 0f, stiffness = 420f, dampingRatio = 0.85f) }

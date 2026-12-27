@@ -523,10 +523,11 @@ class LayoutEngine {
                 cursorY += rowH
 
                 var shownForApp = 0
-                for (notif in input.notifications) {
-                    if (notif.packageName != app.packageName) continue
-                    if (shownForApp >= MAX_INLINE_PER_APP) break
-                    shownForApp++
+                if (!app.isPinnedShortcut) {
+                    for (notif in input.notifications) {
+                        if (notif.packageName != app.packageName) continue
+                        if (shownForApp >= MAX_INLINE_PER_APP) break
+                        shownForApp++
 
                     val nAlpha = edgeFadeAlpha(cursorY, inlineH, listTop, listBottom) * uiAlpha
                     if (nAlpha > 0.01f) {
@@ -607,6 +608,7 @@ class LayoutEngine {
                         }
                     }
                     cursorY += inlineH
+                    }
                 }
             }
         }
@@ -1263,25 +1265,27 @@ class LayoutEngine {
         }
 
         var nShown = 0
-        for (notif in input.notifications) {
-            if (notif.packageName != app.packageName) continue
-            if (nShown >= 2) break
-            nShown++
-            val label = notif.title.ifEmpty { notif.text }
-            emitPopupRow(
-                x = cardX + m.dp(14f),
-                y = cy,
-                w = cardW - m.dp(28f),
-                h = itemH,
-                label = "Alert: $label",
-                color = p.textSecondary,
-                fill = POPUP_ROW_BG,
-                border = TRANSPARENT,
-                alpha = alpha,
-                m = m,
-                sink = sink
-            )
-            cy += itemH + m.dp(8f)
+        if (!app.isPinnedShortcut) {
+            for (notif in input.notifications) {
+                if (notif.packageName != app.packageName) continue
+                if (nShown >= 2) break
+                nShown++
+                val label = notif.title.ifEmpty { notif.text }
+                emitPopupRow(
+                    x = cardX + m.dp(14f),
+                    y = cy,
+                    w = cardW - m.dp(28f),
+                    h = itemH,
+                    label = "Alert: $label",
+                    color = p.textSecondary,
+                    fill = POPUP_ROW_BG,
+                    border = TRANSPARENT,
+                    alpha = alpha,
+                    m = m,
+                    sink = sink
+                )
+                cy += itemH + m.dp(8f)
+            }
         }
 
         val halfW = (cardW - m.dp(36f)) * 0.5f
@@ -1304,7 +1308,7 @@ class LayoutEngine {
             y = cy,
             w = halfW,
             h = itemH,
-            label = "Uninstall",
+            label = if (app.isPinnedShortcut) "Remove" else "Uninstall",
             color = p.textSecondary,
             fill = POPUP_ROW_BG,
             border = TRANSPARENT,
@@ -1760,14 +1764,16 @@ class LayoutEngine {
             cursorY += rowH
 
             var shown = 0
-            for (notif in input.notifications) {
-                if (notif.packageName != app.packageName) continue
-                if (shown >= MAX_INLINE_PER_APP) break
-                shown++
-                if (y in cursorY..(cursorY + inlineH) && x in m.dp(66f)..(m.width - m.dp(50f))) {
-                    return HitTarget.InlineNotification(notif)
+            if (!app.isPinnedShortcut) {
+                for (notif in input.notifications) {
+                    if (notif.packageName != app.packageName) continue
+                    if (shown >= MAX_INLINE_PER_APP) break
+                    shown++
+                    if (y in cursorY..(cursorY + inlineH) && x in m.dp(66f)..(m.width - m.dp(50f))) {
+                        return HitTarget.InlineNotification(notif)
+                    }
+                    cursorY += inlineH
                 }
-                cursorY += inlineH
             }
         }
 
@@ -1869,12 +1875,14 @@ class LayoutEngine {
         }
 
         var nShown = 0
-        for (notif in input.notifications) {
-            if (notif.packageName != app.packageName) continue
-            if (nShown >= 2) break
-            nShown++
-            if (y in cy..(cy + itemH)) return HitTarget.PopupNotification(notif)
-            cy += itemH + m.dp(8f)
+        if (!app.isPinnedShortcut) {
+            for (notif in input.notifications) {
+                if (notif.packageName != app.packageName) continue
+                if (nShown >= 2) break
+                nShown++
+                if (y in cy..(cy + itemH)) return HitTarget.PopupNotification(notif)
+                cy += itemH + m.dp(8f)
+            }
         }
 
         if (y in cy..(cy + itemH)) {
@@ -1893,11 +1901,13 @@ class LayoutEngine {
         var h = 0f
         for (app in input.favorites) {
             h += m.dp(ROW_HEIGHT_DP)
-            var shown = 0
-            for (notif in input.notifications) {
-                if (notif.packageName == app.packageName && shown < MAX_INLINE_PER_APP) {
-                    shown++
-                    h += m.dp(INLINE_NOTIF_HEIGHT_DP)
+            if (!app.isPinnedShortcut) {
+                var shown = 0
+                for (notif in input.notifications) {
+                    if (notif.packageName == app.packageName && shown < MAX_INLINE_PER_APP) {
+                        shown++
+                        h += m.dp(INLINE_NOTIF_HEIGHT_DP)
+                    }
                 }
             }
         }
@@ -1918,7 +1928,9 @@ class LayoutEngine {
     }
 
     private fun popupClearableCount(input: SceneInput): Int {
-        val pkg = input.popupApp?.packageName ?: return 0
+        val popupApp = input.popupApp ?: return 0
+        if (popupApp.isPinnedShortcut) return 0
+        val pkg = popupApp.packageName
         var count = 0
         for (notif in input.notifications) {
             if (notif.packageName == pkg && notif.isClearable) count++
@@ -1939,8 +1951,9 @@ class LayoutEngine {
         val m = input.metrics
         var rows = 2 + input.popupShortcuts.size + if (popupClearableCount(input) > 0) 1 else 0
         var nShown = 0
-        val pkg = input.popupApp?.packageName
-        if (pkg != null) {
+        val popupApp = input.popupApp
+        if (popupApp != null && !popupApp.isPinnedShortcut) {
+            val pkg = popupApp.packageName
             for (notif in input.notifications) {
                 if (notif.packageName == pkg && nShown < 2) {
                     nShown++
@@ -1960,7 +1973,7 @@ class LayoutEngine {
 
     private fun isPackageInFavorites(pkg: String, favorites: List<AppEntry>): Boolean {
         for (fav in favorites) {
-            if (fav.packageName == pkg) return true
+            if (!fav.isPinnedShortcut && fav.packageName == pkg) return true
         }
         return false
     }
